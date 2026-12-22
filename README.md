@@ -52,18 +52,21 @@ Everything here stays **100% stock power (575 W, no overclocking)**, **zero qual
 
 *\*Muse INT8 @64K used `--max-context 524288` rather than `1048576`.*
 
-### Dec 22 Deployed Build (`perf/dec22-5090-max-3233` @ `76173c9c4`, tag `5090-dec22`)
+### Dec 22 Live Production Benchmark (`perf/dec22-5090-max-3233` @ `76173c9c4`, tag `5090-dec22`)
 
-All **13,048 / 13,048** fixed-placement token IDs matched clean Dec 22 `main`, all **14 / 14** focused stack tests (`#3233`, `#3438`, `#3620`) passed, and live production on Windows 11 now runs **`76173c9c4`** (`259–262 / 512` GPU experts depending on active desktop VRAM, `0` `VirtualLock 1453` warnings, live Muse `#3605` streaming tool calls verified, instant rollback to `5090-dec20` / `4dfab98c0`).
+Direct two-run paired `basalt-bench.exe` benchmark on the live production **`76173c9c4`** binary (`--seed 42` for NemoChonk & Muse, `--seed 3217` for Qwen4, matching Stage A’s exact archived seeds and fixture SHA-256s). Live `76173c9c4` improved **25 of 28 throughput metrics** over Dec 20 Stage A with **0 `VirtualLock 1453` warnings** across all 32 logs, **14 / 14** focused stack tests passing, and **13,048 / 13,048** fixed-placement parity tokens matched on Dec 22 `main`.
 
-| Model (`1M ctx · 4 slots · 575 W`) | Dec 20 Stage A (`4dfab98c0`) | Dec 22 `main` | Dec 22 RC (`88b6eae6b`, `#3438` + `#3620`) | **Live Dec 22 (`76173c9c4`, + `#3233`)** |
+| Model (`1M ctx · 4 slots · 575 W`) | Dec 20 Stage A (`4dfab98c0`) | Dec 22 `main` | **Live Combined `76173c9c4` (`5090-dec22`)** | Delta vs Stage A |
 |---|---:|---:|---:|---:|
-| **NemoChonk FP8** — Conv / Struct / Prose | `284.9 / 500.1 / 274.8` | `251.3 / 521.4 / 261.8` (`196/512` GPU) | `248.7 / 518.2 / 260.1` (`196/512` GPU) | **`309.1 / 570.7 / 303.8`** (`259–262/512` GPU) |
-| **NemoChonk FP8** — Warm-4 / PP16K / PP1K | `359.8 / 18,106 / 1,581` | `296.7 / 18,570 / 1,379` | `297.2 / 18,512 / 1,361` | **`436.8`** / `17,245` / `903` *(6.4 GiB lend)* |
-| **Muse NVFP4** — Conv / Struct / Prose | `302.2 / 1,048.7 / 207.2` | `328.6 / 1,153.5 / 224.3` | **`330.6 / 1,149.8 / 226.1`** (`+9.4%`) | **`330.6 / 1,149.8 / 226.1`** |
-| **Muse NVFP4** — @64K / Warm-4 / PP1K | `249.0 / 511.3 / 10,450` | `225.1 / 565.5 / 15,709` | **`275.2 / 566.5 / 15,605`** (`+10.5% / +10.8% / +49.3%`) | **`275.2 / 566.5 / 15,605`** |
-| **Muse INT8\*** — Conv / @64K / Warm-4 | `275.2 / 272.3 / 506.1` | `304.3 / 287.5 / 566.5` | **`303.4 / 298.6 / 564.6`** (`+9.7% @64K / +11.6% w4`) | **`303.4 / 298.6 / 564.6`** |
-| **Qwen4 NVFP4** — Conv / Struct / Warm-4 | `689.4 / 1,370.5 / 1,174.6` | `704.9 / 1,413.0 / 1,232.0` | **`699.8 / 1,411.1 / 1,229.7`** (`+1.5% / +3.0% / +4.7%`) | **`699.8 / 1,411.1 / 1,229.7`** |
+| **NemoChonk FP8** — Conv / Struct / Prose | `284.9 / 500.1 / 274.8` | `251.3 / 521.4 / 261.8` (`196/512`) | **`309.5 / 546.2 / 299.9`** (`259–262/512`) | **`+8.6% / +9.2% / +9.1%`** *(**+61.7%** conv vs `v0.9.0` 1M)* |
+| **NemoChonk FP8** — Warm-4 / PP16K / PP1K | `359.8 / 18,106 / 1,581` | `296.7 / 18,570 / 1,379` | **`426.9`** / `17,696` / `1,124`\* | **`+18.7%`** / `-2.3%` / `-28.9%`\* |
+| **Muse NVFP4** — Conv / Struct / Prose | `302.2 / 1,048.7 / 207.2` | `328.6 / 1,153.5 / 224.3` | **`330.7 / 1,151.4 / 226.1`** | **`+9.4% / +9.8% / +9.1%`** |
+| **Muse NVFP4** — @64K / Warm-4 / PP1K | `249.0 / 511.3 / 10,450` | `225.1 / 565.5 / 15,709` | **`272.2 / 567.0 / 15,605`** | **`+9.3% / +10.9% / +49.3%`** |
+| **Muse INT8\*\*** — Conv / @64K / Warm-4 | `275.2 / 272.3 / 506.1` | `304.3 / 287.5 / 566.5` | **`303.7 / 298.7 / 566.5`** | **`+10.3% / +9.7% / +11.9%`** |
+| **Qwen4 NVFP4** — Conv / Struct / Warm-4 | `689.4 / 1,370.5 / 1,174.6` | `704.9 / 1,413.0 / 1,232.0` | **`702.4 / 1,411.7 / 1,229.7`** | **`+1.9% / +3.0% / +4.7%`** |
+
+*\*NemoChonk prefill showed substantial desktop-VRAM run-to-run variance on Windows 11: Run 1 opened with `25,888 MiB` free VRAM (`259/512` experts) and ran `654.8 PP1K / 16,148 PP16K`; Run 2 opened with `26,177 MiB` free (`262/512` experts) and ran **`1,594.0 PP1K / 19,244 PP16K`** (beating Stage A on both). Both runs are kept in the reported average.*  
+*\*\*Muse INT8 used `--max-context 524288` (`512K`).*
 
 #### Exact Dec 22 Upstream Windows / CUDA 13.0.2 CTest Failures (`384 pass · 4 fail · 9 skip`, waived)
 
@@ -119,7 +122,7 @@ All three models were evaluated live through `pi --thinking high` over Tailscale
 
 Read every number above with these limits in mind:
 
-- **Synthetic seeded fixtures (`basalt-bench --seed 1`):** `conv`, `struct`, `prose`, and `warm-4` use fixed token-ID corpora (`~1K` prompt, `1,200` decode tokens unless labeled `@64K` or `PP16K`). They isolate engine regressions cleanly via **ABBA (`A → B → B → A`)** ordering, but real multi-turn agentic sessions have different speculative acceptance rates and KV-cache eviction patterns.
+- **Synthetic seeded fixtures (`basalt-bench`):** Stage A and Live `5090-dec22` used `--seed 42` (NemoChonk & Muse) and `--seed 3217` (Qwen4) on fixed token-ID corpora (`~1K` prompt, `1,200` decode tokens unless labeled `@64K` or `PP16K`; the initial Dec 18 `v0.9.0` 1M check used `--seed 1`). They isolate engine regressions cleanly via paired runs, but real multi-turn agentic sessions have different speculative acceptance rates and KV-cache eviction patterns.
 - **No Linux dual-boot A/B:** All numbers were measured on a single Windows 11 desktop. Community Linux RTX 5090 runs often differ in CPU, context length, KV precision, and power limit, so this repo does **not** claim an isolated Windows-vs-Linux delta.
 - **Fixed-placement parity vs. automatic placement:** Bit-exact greedy checks lock GPU expert placement so routing/reduction order is deterministic. Under live automatic placement, `PP16K` and `T=16` timings show measurable run-to-run variance on Windows.
 - **Muse INT8 context exception:** Muse `INT8 @64K` was benchmarked at `--max-context 524288` (512K), while NemoChonk, Muse NVFP4, and Qwen4 ran at `1,048,576` (1M).
