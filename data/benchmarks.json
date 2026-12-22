@@ -186,6 +186,24 @@
       {"task": "hard2_bytecode_vm", "base_s": 720.02, "live_s": 389.40, "tps": 294.4, "score": "12/12", "turns": 78, "tools": 79, "out_tok": 110804, "hit_pct": 99.8},
       {"task": "hard3_mvcc_txdb", "base_s": 206.07, "live_s": 239.39, "tps": 276.1, "score": "12/12", "turns": 10, "tools": 11, "out_tok": 65735, "hit_pct": 97.5},
       {"task": "hard4_sat_cdcl", "base_s": 398.05, "live_s": 264.62, "tps": 287.3, "score": "12/12", "turns": 20, "tools": 21, "out_tok": 37246, "hit_pct": 98.7}
-    ]
+    ],
+    "muse_glimmer_1_5_nvfp4": {
+      "baseline_passed": 126,
+      "live_passed": 128,
+      "total_tests": 128,
+      "baseline_total_s": 1833.07,
+      "live_total_s": 913.19,
+      "overall_wall_speedup_x": 2.01,
+      "total_llm_active_s": 551.17,
+      "aggregate_llm_tok_s": 334.0,
+      "total_output_tokens": 184095,
+      "uncached_prompt_tokens": 127153,
+      "prefix_cache_read_tokens": 2655196,
+      "prefix_cache_hit_pct": 95.43,
+      "total_turns": 136,
+      "total_tool_calls": 173,
+      "extended_live_s": 292.91,
+      "hard_live_s": 620.28
+    }
   }
 }

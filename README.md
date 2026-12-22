@@ -116,6 +116,12 @@ On top of `5090-dec22` (`76173c9c4`), we ported a **bounded online Suffix Automa
 
 </details>
 
+- **Same 128-test `pi` re-run on Muse Glimmer 1.5 30B NVFP4 (`perf/dec22-5090-sam` + `pi-basalt-hygiene.ts`):**
+  - **Score:** **`128 / 128` (`100.0%`)** vs `126 / 128` (`98.4%`) Dec 20 baseline (flipped both `hard2_bytecode_vm` and `hard3_mvcc_txdb` from `11/12 → 12/12`, zero hangs)
+  - **Total wall time:** **`15.2 min` (`913.2s`)** vs **`30.6 min` (`1,833.1s`)** baseline (**`2.01×` faster**) — and **`2.14×` faster wall / `3.24×` less pure LLM time** than NemoChonk (`9.2 min` vs `29.8 min` LLM active time; `hard4_sat_cdcl` spent `345s` running local Python SAT fuzz tests and only `65s` on LLM)
+  - **Why Muse flew on Standard + Hard:** **`334.0 tok/s`** live over Tailscale (`100%` VRAM-resident, `299–405 tok/s` across tasks), **`2.86×` fewer output tokens** (`184,095` vs `526,511`), **`136` turns / `173` tools** (`1.27` tools/turn), and **`95.43%` prefix cache hit rate**.
+  - **Where NemoChonk 95B still beats Muse 30B:** Brutal systems/compiler tier (**`71/72` · `98.6%`** vs Muse **`59/72` · `81.9%`** — Muse timed out `0/12` on `brutal4_pikevm_regex`, missed `11/12` on Hindley-Milner, and hit `900s` on SSA register allocation), faster algorithmic code quality on `hard4_sat_cdcl` (`135s` vs `345s` local Python runtime), **`1.48×` faster cold `PP16K`** (`19.2K` vs `13.0K` tok/s), and lossless native MXFP4 + 95B world knowledge.
+
 ---
 
 ## What Failed on a Single 32 GB RTX 5090 (Transparent Dead Ends)
