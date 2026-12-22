@@ -33,12 +33,27 @@ Everything here stays **100% stock power (575 W, no overclocking)**, **zero qual
 
 *\*Muse INT8 @64K used `--max-context 524288` rather than `1048576`.*
 
-### Dec 22 Upstream Jump (`b7d92292e` + ABBA-tested PR ports)
-- **Clean Dec 22 `main`** (adding `#3979` mixed-RAM/GPU MXFP4 down-weight packing, `dd86b9364` `cp.async` MXFP4 grouped decode, Blackwell `cvt.rn.f16x2.e2m1x2` FP4 KV decode PTX, `59b6c3a7e` chunked VMM tail-VRAM reclaim, and Muse `#3649`/`#3605`/`#3653`/`#3537`) jumped:
-  - **NemoChonk (196/512 GPU experts, before `#3233`):** `200.9 → 251.3` conv (`+25%`), `420.2 → 521.5` struct, `234.8 → 296.7` warm-4, `16,299 → 18,570` PP16K.
-  - **Muse Glimmer 1.5:** `302.2 → 328.6` conv (`+8.7%`), `511.3 → 565.6` warm-4 (`+10.6%`), `182.1 → 225.1` NVFP4 @64K (`+23.6%`), `272.3 → 287.5` INT8 @64K.
-- **Stacking `#3233` (4-slot elastic residency, 262/512 GPU experts) on Dec 22 `main`:** pushed NemoChonk **`+22.9%` conv (`~309 tok/s`)** and **`+46.5%` warm-4 (`436.6 tok/s`)** with **3,832 / 3,832** fixed-placement greedy tokens matched — **with a real trade-off:** cold `PP16K` dropped `-7.5%` (`18.6K → ~17.2K`) and `PP1K` dropped `-34.3%` because keeping 262 experts resident forced `6.40 GiB` of expert lending during prompt allocation.
-- **Stacking `#3438` (ported to Blackwell FP4 KV PTX) on Dec 22 `main`:** pushed Muse `NVFP4 @64K` **`224.7 → 275.7 tok/s` (`+22.7%`)** and `INT8 @64K` **`287.6 → 299.1 tok/s`**, matching **3,200 / 3,200** greedy tokens in each KV format.
+### Dec 22 Verified Results (`b7d92292e` + ABBA-verified PR ports)
+
+All **13,048 / 13,048** fixed-placement token IDs matched clean Dec 22 `main`. Production currently remains on Dec 20 `4dfab98c0` because Dec 22 `main` had 4 upstream Windows CTest failures (see table below); both Dec 22 branches are pushed to [`xdanny/basalt`](https://github.com/xdanny/basalt) and ready whenever those tests clear (or if you choose to waive them).
+
+| Model (`1M ctx · 4 slots · 575 W`) | Stage A (`4dfab98c0`, live) | Dec 22 `main` | Dec 22 RC (`88b6eae6b`, `#3438` + `#3620`) | Dec 22 + `#3233` (`76173c9c4`) |
+|---|---:|---:|---:|---:|
+| **NemoChonk FP8** — Conv / Struct / Prose | `284.9 / 500.1 / 274.8` | `251.3 / 521.4 / 261.8` (`196/512` GPU) | `248.7 / 518.2 / 260.1` (`196/512` GPU) | **`309.1 / 570.7 / 303.8`** (`262/512` GPU) |
+| **NemoChonk FP8** — Warm-4 / PP16K / PP1K | `359.8 / 18,106 / 1,581` | `296.7 / 18,570 / 1,379` | `297.2 / 18,512 / 1,361` | **`436.8`** / `17,245` / `903` *(6.4 GiB lend)* |
+| **Muse NVFP4** — Conv / Struct / Prose | `302.2 / 1,048.7 / 207.2` | `328.6 / 1,153.5 / 224.3` | **`330.6 / 1,149.8 / 226.1`** (`+9.4%`) | — |
+| **Muse NVFP4** — @64K / Warm-4 / PP1K | `249.0 / 511.3 / 10,450` | `225.1 / 565.5 / 15,709` | **`275.2 / 566.5 / 15,605`** (`+10.5% / +10.8% / +49.3%`) | — |
+| **Muse INT8\*** — Conv / @64K / Warm-4 | `275.2 / 272.3 / 506.1` | `304.3 / 287.5 / 566.5` | **`303.4 / 298.6 / 564.6`** (`+9.7% @64K / +11.6% w4`) | — |
+| **Qwen4 NVFP4** — Conv / Struct / Warm-4 | `689.4 / 1,370.5 / 1,174.6` | `704.9 / 1,413.0 / 1,232.0` | **`699.8 / 1,411.1 / 1,229.7`** (`+1.5% / +3.0% / +4.7%`) | — |
+
+#### Exact Dec 22 Upstream CTest Failures (`384 pass · 4 fail · 9 skip`)
+
+| CTest | Observed error on Windows 11 / CUDA 13.0.2 | Status on Dec 20 |
+|---|---|---|
+| `mistral5_kernels_parity` | GDP gate normalization `Q8_1` bit mismatch | Already failed |
+| `mistral5_sdsa_parity` | FP8 relative error `0.0307` exceeded `0.0300` threshold | Passed |
+| `prefill_width_test` | Eight `shared_ff` batches differed from reference | Already failed |
+| `prefill_native_bf16_test` | `cuBLAS` status 15 (unsupported operation) | Absent |
 
 ---
 
@@ -104,7 +119,11 @@ Instead of maintaining a diverging fork of `jesdga95/basalt`, we split tracking 
 1. **[`xdanny/basalt`](https://github.com/xdanny/basalt) (thin rebase-and-drop fork):**
    - `origin` = `https://github.com/jesdga95/basalt.git` (upstream)
    - `fork` = `https://github.com/xdanny/basalt.git` (your backup/tag remote)
-   - Keep a single rolling branch (`perf/5090-max`) plus immutable tags for verified builds (`5090-dec20`, `5090-dec22`). Always test rebases in a disposable `git worktree`, run CTest + ABBA benchmarks, and drop each cherry-pick the moment upstream merges it.
+   - Current tracked refs & verified SHAs on `xdanny/basalt`:
+     - `perf/dec20-5090-max` / tag `5090-dec20` → **`4dfab98c0`** (live production)
+     - `perf/dec22-5090-max` / tag `5090-dec22-rc` → **`88b6eae6b`** (Dec 22 `main` + `#3438` Blackwell port + `#3620` LoRA)
+     - `perf/dec22-5090-max-3233` → **`76173c9c4`** (adds `#3233` 4-slot 262-expert residency on top of `88b6eae6b`)
+   - Always test rebases in a disposable `git worktree`, run CTest + ABBA benchmarks, and drop each cherry-pick the moment upstream merges it.
 2. **This repo (`basalt-5090-setup`):**
    - Stores sanitized templates (`configs/`), Windows rebuild/sync scripts (`scripts/`), raw benchmark receipts (`data/benchmarks.json`), and reproducible charts (`assets/`).
    - Never commit private Tailscale hostnames, tokens, or `.basalt` packs.
