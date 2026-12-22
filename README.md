@@ -92,7 +92,29 @@ On top of `5090-dec22` (`76173c9c4`), we ported a **bounded online Suffix Automa
 - **End-to-end 128-test `pi` coding re-run (`perf/dec22-5090-sam` + [configs/pi-basalt-hygiene.ts](configs/pi-basalt-hygiene.ts)):**
   - **Score:** **`128 / 128` (`100.0%`)** vs `127 / 128` (`99.2%`) Dec 20 baseline (flipped `hard3_mvcc_txdb` from `11/12 → 12/12`)
   - **Total wall time:** **`32.6 min` (`1,956.7s`)** vs **`49.5 min` (`2,968.3s`)** → **`1.52×` faster end-to-end (`16.9 min` saved)**: Extended 80 tests `15.9m vs 25.0m` (`1.57×`), Hard 48 tests `16.7m vs 24.4m` (`1.47×`)
-  - **Live throughput & prefix cache:** **`294.5 tok/s`** aggregate over Tailscale across `526,511` generated tokens (vs `~210–229 tok/s` live HTTP on Dec 20 and `162–190 tok/s` on Day 1 `v0.9.0`), with **`98.76%` prefix KV cache hit rate** (`11.81M` cached vs `148.9K` uncached prompt tokens).
+  - **Live throughput & prefix cache:** **`294.5 tok/s`** aggregate over Tailscale across **`526,511` output tokens** (vs `~210–229 tok/s` live HTTP on Dec 20 and `162–190 tok/s` on Day 1 `v0.9.0`), with **`98.76%` prefix KV cache hit rate** (`11.81M` cached vs `148.9K` uncached prompt tokens).
+  - **Tokens, tools, and code-volume check:** Total generated Python LOC stayed virtually identical (**`21,458` baseline vs `21,234` live**, `−1.0%`), confirming the wall-time speedup came from throughput (`~1.35×` faster live decode) and cleaner multi-file tool batching (`1.92–2.83` tools/turn on `task2`, `task3`, `task7`, `task8`; `277` tools across `226` turns overall) rather than shorter code. *(Note: the Dec 20 baseline ran plain text `pi -p --no-session`, so per-task baseline token and tool counts were not logged.)*
+
+<details>
+<summary>Per-task 128-test breakdown (tokens, turns, tool batching, prefix hit %, and wall time)</summary>
+
+| Task | Score | Turns | Tools | Tools/Turn | Output Tok | Prefix Hit % | Live tok/s | Wall (Base → Live) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `task1_async_cache` | 12/12 | 13 | 14 | 1.08 | 43,191 | 97.3% | 325.3 | `227.4s → 134.5s` (**1.69×**) |
+| `task2_mini_sql` | 9/9 | 8 | 16 | **2.00** | 12,356 | 88.1% | 318.9 | `69.0s → 39.7s` (**1.74×**) |
+| `task3_ledger_repo` | 6/6 | 6 | 17 | **2.83** | 12,330 | 84.3% | 292.5 | `41.4s → 43.0s` (0.96×) |
+| `task4_myers_patch` | 12/12 | 26 | 27 | 1.04 | 63,960 | 98.9% | 292.0 | `539.6s → 223.3s` (**2.42×**) |
+| `task5_http11_parser` | 12/12 | 21 | 23 | 1.10 | 67,571 | 99.0% | 308.2 | `301.1s → 222.0s` (**1.36×**) |
+| `task6_raft_lite` | 10/10 | 6 | 7 | 1.17 | 28,792 | 92.4% | 312.3 | `121.6s → 92.9s` (**1.31×**) |
+| `task7_rbac_middleware` | 10/10 | 9 | 20 | **2.22** | 24,730 | 93.3% | 287.5 | `102.9s → 87.0s` (**1.18×**) |
+| `task8_deep_100k_bug_hunt` | 9/9 | 13 | 25 | **1.92** | 32,025 | 95.8% | 285.4 | `98.6s → 114.2s` (0.86×) |
+| `hard1_crdt_rga` | 12/12 | 16 | 17 | 1.06 | 27,771 | 96.1% | 274.6 | `142.8s → 106.7s` (**1.34×**) |
+| `hard2_bytecode_vm` | 12/12 | 78 | 79 | 1.01 | 110,804 | **99.8%** | 294.4 | `720.0s → 389.4s` (**1.85×**) |
+| `hard3_mvcc_txdb` | **12/12** | 10 | 11 | 1.10 | 65,735 | 97.5% | 276.1 | `206.1s → 239.4s` (0.86×) |
+| `hard4_sat_cdcl` | 12/12 | 20 | 21 | 1.05 | 37,246 | 98.7% | 287.3 | `398.1s → 264.6s` (**1.50×**) |
+| **Total** | **128/128** | **226** | **277** | **1.23** | **526,511** | **98.8%** | **294.5** | **`49.5m → 32.6m` (`1.52×`)** |
+
+</details>
 
 ---
 
