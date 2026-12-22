@@ -77,6 +77,23 @@ Direct two-run paired `basalt-bench.exe` benchmark on the live production **`761
 | `prefill_width_test` | Eight differing batches; worst FP16 `6.48e-05`, BF16 `4.58e-05` (upstream `#1506`/`#3536`) | Already failed |
 | `prefill_native_bf16_test` | `cublasLtMatmul: cuBLAS status 15` (unused by MXFP4 / NVFP4 packs) | Absent |
 
+### Live Production Upgrade: SAM + 96 KiB JSON-Escaped Shadow Suffix (`perf/dec22-5090-sam` @ `ea9d7017f`, tag `5090-dec22-sam`)
+
+![SAM + 96 KiB JSON shadow and 128-test pi coding benchmark](assets/sam-and-128-coding-bench.png)
+
+On top of `5090-dec22` (`76173c9c4`), we ported a **bounded online Suffix Automaton (`SAM`) + 96 KiB JSON-escaped shadow index + sampled-safe wider verification** (`ea9d7017f`, `0 MiB` VRAM delta, `1.45 ms` median 64 KiB admission, `2.27 MiB` host RAM, **12,987 / 12,987 exact fixed-placement parity tokens** with `0.0` max sampled logprob diff, and neutral `−0.17%` to `+0.40%` on Qwen4 & Muse):
+
+- **Paired ABBA HTTP coding (NemoChonk 95B, `1M · 4 slots · 575 W`):**
+  - **Structured (`basalt-bench`):** `567.4 → 1,324.2 tok/s` (**`+133.4%`**)
+  - **4-file 61 KiB multi-file refactor editing File #1:** **`+68.4%`** decode (`1.40×` wall: `6.89s → 4.94s`, `temp=0`) and **`+55.0%`** decode (`1.33×` wall: `6.79s → 5.11s`, `temp=0.2`)
+  - **Full-file JSON `write`:** **`+68.2%`** decode (**`1.49×` wall**: `5.08s → 3.42s`)
+  - **Targeted 29-line `edit` hunk:** **`+12.5%` / `+15.1%`** decode (`temp=0` / `0.2`)
+  - **Standard bench & trade-off disclosure:** `conv +0.34%` (`0` false wide probes), `prose +2.86%`, pooled 100-batch `warm-4 +0.05%` (`428.6 → 428.8`, though a 5-batch run dipped `−0.94%`), greenfield `−0.6%` to `−1.3%`, and long free-form technical prose `−4.4%` when repeated phrases trigger a weaker wide probe.
+- **End-to-end 128-test `pi` coding re-run (`perf/dec22-5090-sam` + [configs/pi-basalt-hygiene.ts](configs/pi-basalt-hygiene.ts)):**
+  - **Score:** **`128 / 128` (`100.0%`)** vs `127 / 128` (`99.2%`) Dec 20 baseline (flipped `hard3_mvcc_txdb` from `11/12 → 12/12`)
+  - **Total wall time:** **`32.6 min` (`1,956.7s`)** vs **`49.5 min` (`2,968.3s`)** → **`1.52×` faster end-to-end (`16.9 min` saved)**: Extended 80 tests `15.9m vs 25.0m` (`1.57×`), Hard 48 tests `16.7m vs 24.4m` (`1.47×`)
+  - **Live throughput & prefix cache:** **`294.5 tok/s`** aggregate over Tailscale across `526,511` generated tokens (vs `~210–229 tok/s` live HTTP on Dec 20 and `162–190 tok/s` on Day 1 `v0.9.0`), with **`98.76%` prefix KV cache hit rate** (`11.81M` cached vs `148.9K` uncached prompt tokens).
+
 ---
 
 ## What Failed on a Single 32 GB RTX 5090 (Transparent Dead Ends)
@@ -93,6 +110,8 @@ We tested and **rejected** every optimization that lost speed, broke bit-exact p
 | **Zen 5 shadow-copy sparse `W_down` (`+11.33 GiB`)** | **NO-GO** | With NemoChonk loaded (`44.6 GiB` RAM tier), 96 GB Windows had only `5.17 GiB` of free commit headroom; safely refused before OOM. |
 | **All-VRAM EXL3 (`≤ 2.09 bpw`) for NemoChonk** | **NO-GO** | Double-quantizing native MXFP4 explodes KLD (`0.006 → 0.077`), still overflows 32 GB at 1M context, and Blackwell trellis dequant eats most of the CPU-wait gain. |
 | **NemoChonk Flash 422B** | **NO-GO** | `24.1B` active parameters over ~64–68 GB/s dual-channel DDR5 + NVMe spill runs `<5–10 tok/s`. |
+| **Blackwell `L2::evict_first` PTX on MXFP4 decode** | **NO-GO** | Clean 10-line bit-exact PTX patch (`1,536/1,536` parity) gained only `+0.50–0.87%` single-stream while regressing `warm-4` `−0.79%` and `PP1K` `−1.89%` (`−0.05%` geomean across 6 workloads; 4 concurrent slots reuse hot L2 experts). |
+| **3-Tap EAGLE-3 + HASS (`209 MB` sidecar, `spark.cu v7`)** | **NO-GO** | Pinned safetensors audit proved it overlays non-expert MTP weights while keeping all **512 routed MTP experts** (`0 MiB` VRAM freed, `+54 MiB` BF16 fusion matrix). On a verified bit-exact evaluator (`6.39M/6.39M` logits), fastest `K=3` projected only **`+2.50%`** (`392.0 → 401.8 tok/s`); `K=5` (`+6.39%` vs stock `K=5`) was still slower than stock `K=3` (`384.4` vs `392.0`) due to 32 GB spilled-MoE verify cost. |
 | **Rejected Basalt PRs (ABBA-tested)** | **Reverted** | `#3406` (`+11.3%` conv, but shifted greedy tokens via FP32 vs Q8_0 CPU `W_down` + `-3.6%` PP16K); `#3086` (`--kv fp8` conv dipped `-2.15%`); `#3658` (dropped conv `283.9 → 267.8` & shifted greedy); `#3128` (prose greedy mismatch); `#3529` (`-4.5%` conv); `#3663` (regressed PP16K); `#3239` (`-1.5%` warm-4); `#3431` (flat `+0.19%`); `#3519` (lost to `#3438` alone); `#3324` (`+3.1%` warm-4 but dipped PP1K). |
 
 ---
@@ -142,12 +161,13 @@ Instead of maintaining a diverging fork of `jesdga95/basalt`, we split tracking 
    - `origin` = `https://github.com/jesdga95/basalt.git` (upstream)
    - `fork` = `https://github.com/xdanny/basalt.git` (your backup/tag remote)
    - Current tracked refs & verified SHAs on `xdanny/basalt`:
-     - `perf/dec22-5090-max-3233` / tag `5090-dec22` → **`76173c9c4`** (**live production**: Dec 22 `main` + `#3233` + `#3438` Blackwell port + `#3620` LoRA)
+     - `perf/dec22-5090-sam` / tag `5090-dec22-sam` → **`ea9d7017f`** (**live production**: `5090-dec22` + SAM & 96 KiB JSON-escaped shadow suffix drafter)
+     - `perf/dec22-5090-max-3233` / tag `5090-dec22` → **`76173c9c4`** (Dec 22 `main` + `#3233` + `#3438` Blackwell port + `#3620` LoRA; verified rollback)
      - `perf/dec22-5090-max` / tag `5090-dec22-rc` → **`88b6eae6b`** (Dec 22 `main` + `#3438` + `#3620`, without `#3233`)
      - `perf/dec20-5090-max` / tag `5090-dec20` → **`4dfab98c0`** (previous verified rollback snapshot)
    - Always test rebases in a disposable `git worktree`, run CTest + ABBA benchmarks, and drop each cherry-pick the moment upstream merges it.
 2. **This repo (`basalt-5090-setup`):**
-   - Stores sanitized templates (`configs/`), Windows rebuild/sync scripts (`scripts/`), raw benchmark receipts (`data/benchmarks.json`), and reproducible charts (`assets/`).
+   - Stores sanitized templates (`configs/`, including the Basalt-scoped `pi` hygiene extension `configs/pi-basalt-hygiene.ts`), Windows rebuild/sync scripts (`scripts/`), raw benchmark receipts (`data/benchmarks.json`), and reproducible charts (`assets/`).
    - Never commit private Tailscale hostnames, tokens, or `.basalt` packs.
 
 ### Quick Start on Windows 11
