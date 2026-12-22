@@ -52,27 +52,27 @@ Everything here stays **100% stock power (575 W, no overclocking)**, **zero qual
 
 *\*Muse INT8 @64K used `--max-context 524288` rather than `1048576`.*
 
-### Dec 22 Verified Results (`b7d92292e` + ABBA-verified PR ports)
+### Dec 22 Deployed Build (`perf/dec22-5090-max-3233` @ `76173c9c4`, tag `5090-dec22`)
 
-All **13,048 / 13,048** fixed-placement token IDs matched clean Dec 22 `main`. Production currently remains on Dec 20 `4dfab98c0` because Dec 22 `main` had 4 upstream Windows CTest failures (see table below); both Dec 22 branches are pushed to [`xdanny/basalt`](https://github.com/xdanny/basalt) and ready whenever those tests clear (or if you choose to waive them).
+All **13,048 / 13,048** fixed-placement token IDs matched clean Dec 22 `main`, all **14 / 14** focused stack tests (`#3233`, `#3438`, `#3620`) passed, and live production on Windows 11 now runs **`76173c9c4`** (`259–262 / 512` GPU experts depending on active desktop VRAM, `0` `VirtualLock 1453` warnings, live Muse `#3605` streaming tool calls verified, instant rollback to `5090-dec20` / `4dfab98c0`).
 
-| Model (`1M ctx · 4 slots · 575 W`) | Stage A (`4dfab98c0`, live) | Dec 22 `main` | Dec 22 RC (`88b6eae6b`, `#3438` + `#3620`) | Dec 22 + `#3233` (`76173c9c4`) |
+| Model (`1M ctx · 4 slots · 575 W`) | Dec 20 Stage A (`4dfab98c0`) | Dec 22 `main` | Dec 22 RC (`88b6eae6b`, `#3438` + `#3620`) | **Live Dec 22 (`76173c9c4`, + `#3233`)** |
 |---|---:|---:|---:|---:|
-| **NemoChonk FP8** — Conv / Struct / Prose | `284.9 / 500.1 / 274.8` | `251.3 / 521.4 / 261.8` (`196/512` GPU) | `248.7 / 518.2 / 260.1` (`196/512` GPU) | **`309.1 / 570.7 / 303.8`** (`262/512` GPU) |
+| **NemoChonk FP8** — Conv / Struct / Prose | `284.9 / 500.1 / 274.8` | `251.3 / 521.4 / 261.8` (`196/512` GPU) | `248.7 / 518.2 / 260.1` (`196/512` GPU) | **`309.1 / 570.7 / 303.8`** (`259–262/512` GPU) |
 | **NemoChonk FP8** — Warm-4 / PP16K / PP1K | `359.8 / 18,106 / 1,581` | `296.7 / 18,570 / 1,379` | `297.2 / 18,512 / 1,361` | **`436.8`** / `17,245` / `903` *(6.4 GiB lend)* |
-| **Muse NVFP4** — Conv / Struct / Prose | `302.2 / 1,048.7 / 207.2` | `328.6 / 1,153.5 / 224.3` | **`330.6 / 1,149.8 / 226.1`** (`+9.4%`) | — |
-| **Muse NVFP4** — @64K / Warm-4 / PP1K | `249.0 / 511.3 / 10,450` | `225.1 / 565.5 / 15,709` | **`275.2 / 566.5 / 15,605`** (`+10.5% / +10.8% / +49.3%`) | — |
-| **Muse INT8\*** — Conv / @64K / Warm-4 | `275.2 / 272.3 / 506.1` | `304.3 / 287.5 / 566.5` | **`303.4 / 298.6 / 564.6`** (`+9.7% @64K / +11.6% w4`) | — |
-| **Qwen4 NVFP4** — Conv / Struct / Warm-4 | `689.4 / 1,370.5 / 1,174.6` | `704.9 / 1,413.0 / 1,232.0` | **`699.8 / 1,411.1 / 1,229.7`** (`+1.5% / +3.0% / +4.7%`) | — |
+| **Muse NVFP4** — Conv / Struct / Prose | `302.2 / 1,048.7 / 207.2` | `328.6 / 1,153.5 / 224.3` | **`330.6 / 1,149.8 / 226.1`** (`+9.4%`) | **`330.6 / 1,149.8 / 226.1`** |
+| **Muse NVFP4** — @64K / Warm-4 / PP1K | `249.0 / 511.3 / 10,450` | `225.1 / 565.5 / 15,709` | **`275.2 / 566.5 / 15,605`** (`+10.5% / +10.8% / +49.3%`) | **`275.2 / 566.5 / 15,605`** |
+| **Muse INT8\*** — Conv / @64K / Warm-4 | `275.2 / 272.3 / 506.1` | `304.3 / 287.5 / 566.5` | **`303.4 / 298.6 / 564.6`** (`+9.7% @64K / +11.6% w4`) | **`303.4 / 298.6 / 564.6`** |
+| **Qwen4 NVFP4** — Conv / Struct / Warm-4 | `689.4 / 1,370.5 / 1,174.6` | `704.9 / 1,413.0 / 1,232.0` | **`699.8 / 1,411.1 / 1,229.7`** (`+1.5% / +3.0% / +4.7%`) | **`699.8 / 1,411.1 / 1,229.7`** |
 
-#### Exact Dec 22 Upstream CTest Failures (`384 pass · 4 fail · 9 skip`)
+#### Exact Dec 22 Upstream Windows / CUDA 13.0.2 CTest Failures (`384 pass · 4 fail · 9 skip`, waived)
 
-| CTest | Observed error on Windows 11 / CUDA 13.0.2 | Status on Dec 20 |
+| CTest | Raw `-V` error on Windows 11 / CUDA 13.0.2 | Status on Dec 20 |
 |---|---|---|
-| `mistral5_kernels_parity` | GDP gate normalization `Q8_1` bit mismatch | Already failed |
-| `mistral5_sdsa_parity` | FP8 relative error `0.0307` exceeded `0.0300` threshold | Passed |
-| `prefill_width_test` | Eight `shared_ff` batches differed from reference | Already failed |
-| `prefill_native_bf16_test` | `cuBLAS` status 15 (unsupported operation) | Absent |
+| `mistral5_kernels_parity` | `FAIL gdp_gate_norm: q8_1 codes are native_quantize_q8_1's bits` (upstream `#3658`) | Already failed |
+| `mistral5_sdsa_parity` | `fmt=0 H=8 max_abs=6.84e-02 max_rel=3.07e-02 bf16_rel=6.01e-02` (`0.0307` vs `0.0300`) | Passed |
+| `prefill_width_test` | Eight differing batches; worst FP16 `6.48e-05`, BF16 `4.58e-05` (upstream `#1506`/`#3536`) | Already failed |
+| `prefill_native_bf16_test` | `cublasLtMatmul: cuBLAS status 15` (unused by MXFP4 / NVFP4 packs) | Absent |
 
 ---
 
@@ -139,9 +139,9 @@ Instead of maintaining a diverging fork of `jesdga95/basalt`, we split tracking 
    - `origin` = `https://github.com/jesdga95/basalt.git` (upstream)
    - `fork` = `https://github.com/xdanny/basalt.git` (your backup/tag remote)
    - Current tracked refs & verified SHAs on `xdanny/basalt`:
-     - `perf/dec20-5090-max` / tag `5090-dec20` → **`4dfab98c0`** (live production)
-     - `perf/dec22-5090-max` / tag `5090-dec22-rc` → **`88b6eae6b`** (Dec 22 `main` + `#3438` Blackwell port + `#3620` LoRA)
-     - `perf/dec22-5090-max-3233` → **`76173c9c4`** (adds `#3233` 4-slot 262-expert residency on top of `88b6eae6b`)
+     - `perf/dec22-5090-max-3233` / tag `5090-dec22` → **`76173c9c4`** (**live production**: Dec 22 `main` + `#3233` + `#3438` Blackwell port + `#3620` LoRA)
+     - `perf/dec22-5090-max` / tag `5090-dec22-rc` → **`88b6eae6b`** (Dec 22 `main` + `#3438` + `#3620`, without `#3233`)
+     - `perf/dec20-5090-max` / tag `5090-dec20` → **`4dfab98c0`** (previous verified rollback snapshot)
    - Always test rebases in a disposable `git worktree`, run CTest + ABBA benchmarks, and drop each cherry-pick the moment upstream merges it.
 2. **This repo (`basalt-5090-setup`):**
    - Stores sanitized templates (`configs/`), Windows rebuild/sync scripts (`scripts/`), raw benchmark receipts (`data/benchmarks.json`), and reproducible charts (`assets/`).

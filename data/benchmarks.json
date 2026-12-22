@@ -13,7 +13,8 @@
     "perf/dec22-5090-max": "88b6eae6b",
     "perf/dec22-5090-max-3233": "76173c9c4",
     "5090-dec20": "4dfab98c0",
-    "5090-dec22-rc": "88b6eae6b"
+    "5090-dec22-rc": "88b6eae6b",
+    "5090-dec22": "76173c9c4"
   },
   "nemochonk_progression": {
     "stages": [
