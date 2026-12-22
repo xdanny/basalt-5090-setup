@@ -169,19 +169,23 @@
     "uncached_prompt_tokens": 148918,
     "prefix_cache_read_tokens": 11813824,
     "prefix_cache_hit_pct": 98.76,
+    "total_turns": 226,
+    "total_tool_calls": 277,
+    "baseline_python_loc": 21458,
+    "live_python_loc": 21234,
     "tasks": [
-      {"task": "task1_async_cache", "base_s": 227.40, "live_s": 134.48, "tps": 325.3, "score": "12/12"},
-      {"task": "task2_mini_sql", "base_s": 68.97, "live_s": 39.71, "tps": 318.9, "score": "9/9"},
-      {"task": "task3_ledger_repo", "base_s": 41.35, "live_s": 42.96, "tps": 292.5, "score": "6/6"},
-      {"task": "task4_myers_patch", "base_s": 539.56, "live_s": 223.29, "tps": 292.0, "score": "12/12"},
-      {"task": "task5_http11_parser", "base_s": 301.06, "live_s": 222.03, "tps": 308.2, "score": "12/12"},
-      {"task": "task6_raft_lite", "base_s": 121.59, "live_s": 92.89, "tps": 312.3, "score": "10/10"},
-      {"task": "task7_rbac_middleware", "base_s": 102.92, "live_s": 86.99, "tps": 287.5, "score": "10/10"},
-      {"task": "task8_100k_bug_hunt", "base_s": 98.58, "live_s": 114.25, "tps": 285.4, "score": "9/9"},
-      {"task": "hard1_crdt_rga", "base_s": 142.75, "live_s": 106.71, "tps": 274.6, "score": "12/12"},
-      {"task": "hard2_bytecode_vm", "base_s": 720.02, "live_s": 389.40, "tps": 294.4, "score": "12/12"},
-      {"task": "hard3_mvcc_txdb", "base_s": 206.07, "live_s": 239.39, "tps": 276.1, "score": "12/12"},
-      {"task": "hard4_sat_cdcl", "base_s": 398.05, "live_s": 264.62, "tps": 287.3, "score": "12/12"}
+      {"task": "task1_async_cache", "base_s": 227.40, "live_s": 134.48, "tps": 325.3, "score": "12/12", "turns": 13, "tools": 14, "out_tok": 43191, "hit_pct": 97.3},
+      {"task": "task2_mini_sql", "base_s": 68.97, "live_s": 39.71, "tps": 318.9, "score": "9/9", "turns": 8, "tools": 16, "out_tok": 12356, "hit_pct": 88.1},
+      {"task": "task3_ledger_repo", "base_s": 41.35, "live_s": 42.96, "tps": 292.5, "score": "6/6", "turns": 6, "tools": 17, "out_tok": 12330, "hit_pct": 84.3},
+      {"task": "task4_myers_patch", "base_s": 539.56, "live_s": 223.29, "tps": 292.0, "score": "12/12", "turns": 26, "tools": 27, "out_tok": 63960, "hit_pct": 98.9},
+      {"task": "task5_http11_parser", "base_s": 301.06, "live_s": 222.03, "tps": 308.2, "score": "12/12", "turns": 21, "tools": 23, "out_tok": 67571, "hit_pct": 99.0},
+      {"task": "task6_raft_lite", "base_s": 121.59, "live_s": 92.89, "tps": 312.3, "score": "10/10", "turns": 6, "tools": 7, "out_tok": 28792, "hit_pct": 92.4},
+      {"task": "task7_rbac_middleware", "base_s": 102.92, "live_s": 86.99, "tps": 287.5, "score": "10/10", "turns": 9, "tools": 20, "out_tok": 24730, "hit_pct": 93.3},
+      {"task": "task8_100k_bug_hunt", "base_s": 98.58, "live_s": 114.25, "tps": 285.4, "score": "9/9", "turns": 13, "tools": 25, "out_tok": 32025, "hit_pct": 95.8},
+      {"task": "hard1_crdt_rga", "base_s": 142.75, "live_s": 106.71, "tps": 274.6, "score": "12/12", "turns": 16, "tools": 17, "out_tok": 27771, "hit_pct": 96.1},
+      {"task": "hard2_bytecode_vm", "base_s": 720.02, "live_s": 389.40, "tps": 294.4, "score": "12/12", "turns": 78, "tools": 79, "out_tok": 110804, "hit_pct": 99.8},
+      {"task": "hard3_mvcc_txdb", "base_s": 206.07, "live_s": 239.39, "tps": 276.1, "score": "12/12", "turns": 10, "tools": 11, "out_tok": 65735, "hit_pct": 97.5},
+      {"task": "hard4_sat_cdcl", "base_s": 398.05, "live_s": 264.62, "tps": 287.3, "score": "12/12", "turns": 20, "tools": 21, "out_tok": 37246, "hit_pct": 98.7}
     ]
   }
 }
