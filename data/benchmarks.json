@@ -14,7 +14,9 @@
     "perf/dec22-5090-max-3233": "76173c9c4",
     "5090-dec20": "4dfab98c0",
     "5090-dec22-rc": "88b6eae6b",
-    "5090-dec22": "76173c9c4"
+    "5090-dec22": "76173c9c4",
+    "perf/dec22-5090-sam": "ea9d7017f",
+    "5090-dec22-sam": "ea9d7017f"
   },
   "nemochonk_progression": {
     "stages": [
@@ -126,6 +128,60 @@
         "warm4_tok_s": 1174.6,
         "vram_note": "256/256 GPU experts (RAM PLE)"
       }
+    ]
+  },
+  "sam_json_suffix_wave4": {
+    "baseline_sha": "76173c9c4",
+    "candidate_sha": "ea9d7017f",
+    "shadow_cap_kib": 96,
+    "shadow_cap_tokens": 32768,
+    "admission_64k_median_ms": 1.454,
+    "host_ram_delta_mib": 2.273,
+    "vram_delta_mib": 0,
+    "parity_tokens_exact": 12987,
+    "workloads": [
+      {"label": "Structured (bench)", "delta_pct": 133.38, "base_tps": 567.4, "cand_tps": 1324.2, "wall_speedup": null},
+      {"label": "4-file 61K refactor (t=0)", "delta_pct": 68.35, "base_tps": 447.4, "cand_tps": 753.2, "wall_speedup": 1.40},
+      {"label": "Full-file JSON write", "delta_pct": 68.18, "base_tps": 497.6, "cand_tps": 836.9, "wall_speedup": 1.49},
+      {"label": "4-file 61K refactor (t=0.2)", "delta_pct": 55.02, "base_tps": 465.6, "cand_tps": 721.7, "wall_speedup": 1.33},
+      {"label": "Refactor + tests (t=0.2)", "delta_pct": 16.86, "base_tps": 356.3, "cand_tps": 416.3, "wall_speedup": 0.86},
+      {"label": "Targeted edit (t=0.2)", "delta_pct": 15.12, "base_tps": 428.8, "cand_tps": 493.7, "wall_speedup": 1.02},
+      {"label": "Targeted edit (t=0)", "delta_pct": 12.45, "base_tps": 422.6, "cand_tps": 475.2, "wall_speedup": 1.02},
+      {"label": "Prose (bench)", "delta_pct": 2.86, "base_tps": 300.8, "cand_tps": 309.5, "wall_speedup": null},
+      {"label": "Conv (bench)", "delta_pct": 0.34, "base_tps": 305.9, "cand_tps": 307.0, "wall_speedup": null},
+      {"label": "Warm-4 (100 batches)", "delta_pct": 0.05, "base_tps": 428.6, "cand_tps": 428.8, "wall_speedup": null},
+      {"label": "Greenfield (t=0.2)", "delta_pct": -0.63, "base_tps": 375.9, "cand_tps": 373.5, "wall_speedup": 1.03},
+      {"label": "Greenfield (t=0)", "delta_pct": -1.34, "base_tps": 353.3, "cand_tps": 348.6, "wall_speedup": 0.73},
+      {"label": "Long tech prose (t=0.2)", "delta_pct": -4.37, "base_tps": 339.7, "cand_tps": 324.9, "wall_speedup": 0.96}
+    ]
+  },
+  "pi_128_test_comparison": {
+    "baseline_label": "Dec 20 Baseline (127/128)",
+    "live_label": "Live 5090-dec22-sam + pi hygiene (128/128)",
+    "baseline_passed": 127,
+    "live_passed": 128,
+    "total_tests": 128,
+    "baseline_total_s": 2968.32,
+    "live_total_s": 1956.72,
+    "overall_wall_speedup_x": 1.52,
+    "aggregate_llm_tok_s": 294.5,
+    "total_output_tokens": 526511,
+    "uncached_prompt_tokens": 148918,
+    "prefix_cache_read_tokens": 11813824,
+    "prefix_cache_hit_pct": 98.76,
+    "tasks": [
+      {"task": "task1_async_cache", "base_s": 227.40, "live_s": 134.48, "tps": 325.3, "score": "12/12"},
+      {"task": "task2_mini_sql", "base_s": 68.97, "live_s": 39.71, "tps": 318.9, "score": "9/9"},
+      {"task": "task3_ledger_repo", "base_s": 41.35, "live_s": 42.96, "tps": 292.5, "score": "6/6"},
+      {"task": "task4_myers_patch", "base_s": 539.56, "live_s": 223.29, "tps": 292.0, "score": "12/12"},
+      {"task": "task5_http11_parser", "base_s": 301.06, "live_s": 222.03, "tps": 308.2, "score": "12/12"},
+      {"task": "task6_raft_lite", "base_s": 121.59, "live_s": 92.89, "tps": 312.3, "score": "10/10"},
+      {"task": "task7_rbac_middleware", "base_s": 102.92, "live_s": 86.99, "tps": 287.5, "score": "10/10"},
+      {"task": "task8_100k_bug_hunt", "base_s": 98.58, "live_s": 114.25, "tps": 285.4, "score": "9/9"},
+      {"task": "hard1_crdt_rga", "base_s": 142.75, "live_s": 106.71, "tps": 274.6, "score": "12/12"},
+      {"task": "hard2_bytecode_vm", "base_s": 720.02, "live_s": 389.40, "tps": 294.4, "score": "12/12"},
+      {"task": "hard3_mvcc_txdb", "base_s": 206.07, "live_s": 239.39, "tps": 276.1, "score": "12/12"},
+      {"task": "hard4_sat_cdcl", "base_s": 398.05, "live_s": 264.62, "tps": 287.3, "score": "12/12"}
     ]
   }
 }

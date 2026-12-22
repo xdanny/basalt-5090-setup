@@ -256,8 +256,83 @@ def make_quality_chart():
     plt.close(fig)
 
 
+def make_sam_coding_chart():
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.8), dpi=220)
+    fig.patch.set_facecolor(BG)
+
+    # Panel 1: Wave 4 Paired ABBA decode deltas (ea9d7017f vs 76173c9c4)
+    w4 = DATA["sam_json_suffix_wave4"]["workloads"]
+    labels = [r["label"] for r in w4]
+    deltas = [r["delta_pct"] for r in w4]
+    y = np.arange(len(labels))
+    colors = [TEAL if d >= 40 else (BLUE if d >= 5 else (SLATE if d >= 0 else CORAL)) for d in deltas]
+
+    ax1.barh(y, deltas, height=0.62, color=colors, zorder=3)
+    ax1.axvline(0, color=TEXT, linewidth=0.9, zorder=4)
+    for i, d in enumerate(deltas):
+        if d >= 0:
+            ax1.text(d + 2.2, i, f"+{d:.1f}%", va="center", ha="left", fontsize=8, fontweight="bold", color=TEXT)
+        else:
+            ax1.text(d - 2.2, i, f"{d:.1f}%", va="center", ha="right", fontsize=8, fontweight="bold", color=CORAL)
+
+    ax1.set_yticks(y)
+    ax1.set_yticklabels(labels, fontsize=8.2)
+    ax1.invert_yaxis()
+    ax1.set_xlim(-22, 160)
+    ax1.set_xlabel("Paired ABBA decode throughput delta (%)", fontsize=9.2, fontweight="bold")
+    ax1.set_title("Wave 4 Paired ABBA: SAM + 96 KiB JSON Shadow", fontsize=10.8, fontweight="bold", pad=10)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+    ax1.grid(axis="x", alpha=0.9, zorder=0)
+    ax1.set_axisbelow(True)
+
+    # Panel 2: 12-task / 128-test end-to-end pi coding wall time
+    c128 = DATA["pi_128_test_comparison"]
+    tasks = c128["tasks"]
+    tnames = [t["task"].replace("task", "T").replace("hard", "H") for t in tasks]
+    base_s = [t["base_s"] for t in tasks]
+    live_s = [t["live_s"] for t in tasks]
+    y2 = np.arange(len(tnames))
+    h = 0.36
+
+    ax2.barh(y2 - h / 2, base_s, height=h, color="#cbd5e1", edgecolor=SLATE, linewidth=0.6,
+             label=f"Dec 20 Baseline: 127/128 ({c128['baseline_total_s']/60:.1f} min)", zorder=3)
+    ax2.barh(y2 + h / 2, live_s, height=h, color=BLUE,
+             label=f"Live 5090-dec22-sam + pi hygiene: 128/128 ({c128['live_total_s']/60:.1f} min · 1.52×)", zorder=3)
+
+    for i, (b, l) in enumerate(zip(base_s, live_s)):
+        sp = b / l
+        x_pos = max(b, l) + 12
+        col = TEAL if sp >= 1.2 else (TEXT if sp >= 0.95 else AMBER)
+        ax2.text(x_pos, i, f"{sp:.2f}×", va="center", ha="left", fontsize=8, fontweight="bold", color=col)
+
+    ax2.set_yticks(y2)
+    ax2.set_yticklabels(tnames, fontsize=8)
+    ax2.invert_yaxis()
+    ax2.set_xlim(0, 830)
+    ax2.set_xlabel("End-to-end task wall time in seconds (lower is better)", fontsize=9.2, fontweight="bold")
+    ax2.set_title("128-Test pi Coding Run (294.5 tok/s · 98.8% Prefix Hit)", fontsize=10.5, fontweight="bold", pad=34)
+    ax2.legend(frameon=True, facecolor=BG, edgecolor=BORDER, fontsize=7.6,
+               loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=1)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+    ax2.grid(axis="x", alpha=0.9, zorder=0)
+    ax2.set_axisbelow(True)
+
+    fig.suptitle("NemoChonk 95B Live Coding Acceleration: SAM + 96 KiB JSON Shadow & pi Hygiene (RTX 5090, 575 W)",
+                 fontsize=12.6, fontweight="bold", y=0.98)
+    fig.text(0.5, 0.01,
+             "100% lossless parity (12,987/12,987 fixed tokens, 0.0 max sampled logprob diff, 0 MiB VRAM delta). "
+             "128-test live run: 526,511 output tokens, 11.81M prefix-cached tokens vs 149K uncached (98.76% hit rate).",
+             ha="center", fontsize=8, color=MUTED)
+    plt.tight_layout(rect=[0, 0.04, 1, 0.94])
+    fig.savefig(ASSETS / "sam-and-128-coding-bench.png", dpi=220)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     make_speedup_chart()
     make_limits_chart()
     make_quality_chart()
+    make_sam_coding_chart()
     print("Generated charts in", ASSETS)
