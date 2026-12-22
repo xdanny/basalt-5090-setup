@@ -7,22 +7,32 @@
     "os": "Windows 11 (WDDM, no TCC on GeForce)",
     "cuda": "13.0.2"
   },
+  "fork_refs": {
+    "repo": "https://github.com/xdanny/basalt",
+    "perf/dec20-5090-max": "4dfab98c0",
+    "perf/dec22-5090-max": "88b6eae6b",
+    "perf/dec22-5090-max-3233": "76173c9c4",
+    "5090-dec20": "4dfab98c0",
+    "5090-dec22-rc": "88b6eae6b"
+  },
   "nemochonk_progression": {
     "stages": [
-      "v0.9.0\n(72a72749b)",
+      "v0.9.0 1M\n(72a72749b)",
       "Dec 20 main\n(150352e06)",
       "Dec 20 Stage A\n(4dfab98c0)",
       "Dec 22 main\n(b7d92292e)",
-      "Dec 22 + #3233\n(ABBA staged)"
+      "Dec 22 + #3233\n(76173c9c4)"
     ],
     "gpu_experts_per_layer": [196, 196, 262, 196, 262],
-    "conv_tok_s": [191.4, 200.9, 284.9, 251.3, 308.8],
-    "struct_tok_s": [null, 420.2, 500.1, 521.5, null],
-    "prose_tok_s": [null, 201.0, 274.8, null, null],
-    "warm4_tok_s": [null, 234.8, 359.8, 296.7, 436.6],
-    "pp16k_tok_s": [null, 16299, 18106, 18570, 17177],
+    "conv_tok_s": [191.4, 200.9, 284.91, 251.26, 309.13],
+    "struct_tok_s": [null, 420.2, 500.10, 521.45, 570.71],
+    "prose_tok_s": [null, 201.0, 274.77, 261.81, 303.77],
+    "warm4_tok_s": [null, 234.8, 359.79, 296.66, 436.79],
+    "pp16k_tok_s": [null, 16299, 18106.1, 18570.0, 17245.4],
+    "pp1k_tok_s": [null, null, 1581.1, 1379.4, 902.6],
     "notes": {
-      "dec22_3233_conv": "Computed from Astra ABBA +22.9% conv over clean Dec 22 main (251.26 tok/s); warm-4 measured directly at 436.57 tok/s (+46.5% over clean main pair). Trade-off: PP16K dipped -7.5% (~17.2K) and PP1K dipped -34.3% due to 6.40 GiB prompt lending."
+      "v090_1m_vs_short": "v0.9.0 1M/4-slot conv was 191.4 tok/s (196/512 GPU experts); archived shorter-context v0.9.0 fixture ran 252.3 conv / 449.3 struct / 228.3 prose / 340.8 warm-4 at 258/512 experts.",
+      "dec22_3233_tradeoff": "Dec 22 + #3233 (262/512 GPU experts) reaches 309.1 conv / 570.7 struct / 303.8 prose / 436.8 warm-4 with 3,832/3,832 fixed-placement parity, trading -4.8% PP16K vs Stage A (-7.1% vs Dec 22 main) and -42.9% PP1K due to 6.40 GiB cold prompt lending."
     }
   },
   "muse_progression": {
@@ -31,20 +41,32 @@
       "Dec 20 main\n(150352e06)",
       "Dec 20 Stage A\n(4dfab98c0)",
       "Dec 22 main\n(b7d92292e)",
-      "Dec 22 + #3438\n(88b6eae6b)"
+      "Dec 22 RC\n(88b6eae6b)"
     ],
-    "conv_tok_s": [163.0, 285.4, 302.2, 328.6, 328.6],
-    "nvfp4_64k_tok_s": [null, 182.1, 249.0, 225.1, 275.7],
-    "int8_64k_tok_s": [null, null, 272.3, 287.5, 299.1],
-    "warm4_tok_s": [null, 470.6, 511.3, 565.6, 567.0]
+    "conv_tok_s": [163.0, 285.4, 302.17, 328.62, 330.56],
+    "struct_tok_s": [null, 1013.0, 1048.71, 1153.47, 1149.79],
+    "prose_tok_s": [null, 195.6, 207.17, 224.30, 226.10],
+    "nvfp4_64k_tok_s": [null, 182.1, 249.01, 225.12, 275.20],
+    "int8_64k_tok_s": [null, null, 272.31, 287.48, 298.60],
+    "warm4_tok_s": [null, 470.6, 511.26, 565.55, 566.48]
   },
-  "qwen4_live": {
-    "conv_tok_s": 689.4,
-    "struct_tok_s": 1370.5,
-    "prose_tok_s": 531.3,
-    "pp16k_tok_s": 39895,
-    "warm4_tok_s": 1174.6,
-    "gpu_experts": "256/256 (100%)"
+  "qwen4_progression": {
+    "v090_conv_tok_s": 642.81,
+    "stage_a": {
+      "conv_tok_s": 689.36,
+      "struct_tok_s": 1370.52,
+      "prose_tok_s": 531.26,
+      "pp16k_tok_s": 39895.0,
+      "warm4_tok_s": 1174.65
+    },
+    "dec22_rc_88b6eae6b": {
+      "conv_tok_s": 699.79,
+      "struct_tok_s": 1411.11,
+      "prose_tok_s": 534.45,
+      "pp16k_tok_s": 39610.7,
+      "warm4_tok_s": 1229.68,
+      "gpu_experts": "256/256 (100%)"
+    }
   },
   "dflash2_wall": {
     "verify_t": [1, 4, 6, 8, 12, 16],
