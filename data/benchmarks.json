@@ -244,5 +244,40 @@
       {"slug": "vuls_redhat_proc", "lang": "go", "nc_ok": true, "nc_s": 95.92, "mu_ok": true, "mu_s": 50.57},
       {"slug": "vuls_suse_oval", "lang": "go", "nc_ok": true, "nc_s": 191.97, "mu_ok": true, "mu_s": 42.64}
     ]
+  },
+  "late_2026_zero_mem_10_prs": {
+    "merged_window": "2026-12-04 to 2026-12-22",
+    "repos": ["sympy/sympy", "prometheus/prometheus", "nats-io/nats-server", "cli/cli"],
+    "prompt_style": "Raw GitHub issue only (zero synthetic requirements/interface)",
+    "clean_non_sig_coupled_count": 8,
+    "sig_coupled_slugs": ["prom_20798_remote_age_limit", "cli_15238_pr_review_attach"],
+    "nemochonk_95b": {
+      "resolved": 2,
+      "total": 10,
+      "clean_resolved": 2,
+      "clean_total": 8,
+      "wall_s": 2022.31,
+      "llm_s": 850.94,
+      "output_tokens": 212621,
+      "llm_tok_s": 249.9,
+      "turns": 352,
+      "tools": 612,
+      "prefix_hit_pct": 97.61,
+      "resolved_slugs": ["nats_9008_unsub_race", "cli_15407_git_cred_helper"]
+    },
+    "muse_glimmer_1_5_30b": {
+      "resolved": 1,
+      "total": 10,
+      "clean_resolved": 1,
+      "clean_total": 8,
+      "wall_s": 1743.04,
+      "llm_s": 623.53,
+      "output_tokens": 177188,
+      "llm_tok_s": 284.2,
+      "turns": 481,
+      "tools": 544,
+      "prefix_hit_pct": 98.11,
+      "resolved_slugs": ["nats_9008_unsub_race"]
+    }
   }
 }
