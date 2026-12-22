@@ -17,6 +17,25 @@ Everything here stays **100% stock power (575 W, no overclocking)**, **zero qual
 | **Toolkit** | CUDA 13.0.2 + VS 2022 x64 Release build (`-DBASALT_MODELS="mistral5;qwen4exp;museglimmer"`) |
 | **Serving** | Single auto-swapping Basalt multi-model router (`1,048,576` max context, `4` concurrent slots, dynamic vision + FFmpeg 8 video + `--media-cache` + `32 GiB`/model NVMe conversation cache) |
 
+### Hardware & OS Settings (Applied vs. Untouched)
+
+**Applied on Windows 11 (always-on stability & full native instruction set):**
+- **Windows power & PCIe Link State (`powercfg`):** Disabled AC sleep, hibernate, hybrid sleep, and PCIe Link State Power Management (ASPM) so the RTX 5090 stays at full PCIe Gen 5 ×16 and the server stays reachable:
+  ```powershell
+  powercfg /change standby-timeout-ac 0
+  powercfg /change hibernate-timeout-ac 0
+  powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP HYBRIDSLEEP 0
+  powercfg /setacvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ASPM 0
+  powercfg /setactive SCHEME_CURRENT
+  ```
+- **Native Blackwell & Zen 5 Release build:** Built with CUDA 13.0.2 targeting `sm_120a` (Blackwell FP4/TMA/PTX kernels) and AVX-512 MXFP4 CPU pool kernels for the Ryzen 7 9850X3D.
+- **NVMe conversation cache (`32 GiB` / model):** Parked prompts stay on NVMe so swapping models restores `9,125 / 9,126` prompt tokens in `~32 ms`.
+
+**Intentionally left untouched (strict stock baseline):**
+- **Stock GPU power & clocks:** RTX 5090 left at its default **575.00 W** limit (no overclocking, no undervolting, no VBIOS changes).
+- **Display on the 5090:** Active Windows 11 desktop remains attached to the RTX 5090 (no iGPU display swap).
+- **Untested optional knobs (left at defaults):** Checking in BIOS/CPU-Z whether DDR5-6400 runs UCLK **1:1 (`3,200 MHz`)** instead of **1:2 (`1,600 MHz`)** (can cut off-card CPU expert wait by a few percent without overclocking), and A/B testing Windows Hardware-Accelerated GPU Scheduling (HAGS) on vs. off.
+
 ---
 
 ## Speedup Progression (`v0.9.0` → Dec 20 Stage A → Dec 22)
