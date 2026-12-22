@@ -81,7 +81,7 @@ def make_speedup_chart():
                      ha="center", va="bottom", fontsize=7.5, color=MUTED)
 
     # Annotate GPU experts/layer under stage names
-    xlabels = [f"{s}\n[{e}/512 GPU]" for s, e in zip(nc["stages"], nc["gpu_experts_per_layer"])]
+    xlabels = [f"{s}\n[{e:g}/512 GPU]" for s, e in zip(nc["stages"], nc["gpu_experts_per_layer"])]
     ax1.set_xticks(x)
     ax1.set_xticklabels(xlabels, fontsize=8)
     ax1.set_ylim(0, 500)
@@ -120,8 +120,8 @@ def make_speedup_chart():
     fig.suptitle("Basalt Speedup Progression on Single RTX 5090 (Stock 575 W, Windows 11, Zero Quality Loss)",
                  fontsize=13, fontweight="bold", y=0.98)
     fig.text(0.5, 0.01,
-             "Source: seeded basalt-bench (--seed 1, ABBA pairs) on RTX 5090 32 GB (575 W) + Ryzen 7 9850X3D + 96 GB DDR5. "
-             "Dec 22 + #3233 trades -7.5% cold PP16K for +22.9% conv & +46.5% warm-4.",
+             "Source: direct basalt-bench runs (--seed 42 NemoChonk/Muse, --seed 3217 Qwen4; --seed 1 for v0.9.0 1M) on RTX 5090 32 GB (575 W) + Ryzen 7 9850X3D + 96 GB DDR5. "
+             "Live 76173c9c4 beat Stage A on 25/28 throughput metrics.",
              ha="center", fontsize=8, color=MUTED)
     plt.tight_layout(rect=[0, 0.04, 1, 0.94])
     fig.savefig(ASSETS / "speedup-progression.png", dpi=220)
