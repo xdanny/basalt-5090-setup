@@ -205,5 +205,44 @@
       "extended_live_s": 292.91,
       "hard_live_s": 620.28
     }
+  },
+  "swe_bench_pro_hard_sample_8": {
+    "dataset": "ScaleAI/SWE-bench_Pro (config=hard, split=test)",
+    "repos": ["ansible/ansible", "flipt-io/flipt", "future-architect/vuls"],
+    "caveats": "Base commits 2022-2025; leak-proof git archive checkouts; official problem_statement + requirements + interface; unit-test grading (822 tests).",
+    "nemochonk_95b": {
+      "resolved": 8,
+      "total": 8,
+      "resolve_pct": 100.0,
+      "wall_s": 1500.91,
+      "llm_s": 1226.93,
+      "output_tokens": 358886,
+      "llm_tok_s": 292.5,
+      "turns": 339,
+      "tools": 503,
+      "prefix_hit_pct": 98.31
+    },
+    "muse_glimmer_1_5_30b": {
+      "resolved": 7,
+      "total": 8,
+      "resolve_pct": 87.5,
+      "wall_s": 595.97,
+      "llm_s": 436.85,
+      "output_tokens": 132580,
+      "llm_tok_s": 303.5,
+      "turns": 191,
+      "tools": 217,
+      "prefix_hit_pct": 96.17
+    },
+    "tasks": [
+      {"slug": "ansible_config_mgr", "lang": "python", "nc_ok": true, "nc_s": 189.55, "mu_ok": true, "mu_s": 66.27},
+      {"slug": "ansible_mount_facts", "lang": "python", "nc_ok": true, "nc_s": 427.14, "mu_ok": false, "mu_s": 137.49},
+      {"slug": "ansible_winrm_conn", "lang": "python", "nc_ok": true, "nc_s": 52.41, "mu_ok": true, "mu_s": 34.02},
+      {"slug": "ansible_human_bytes", "lang": "python", "nc_ok": true, "nc_s": 57.45, "mu_ok": true, "mu_s": 39.72},
+      {"slug": "flipt_config_schema", "lang": "go", "nc_ok": true, "nc_s": 387.61, "mu_ok": true, "mu_s": 182.59},
+      {"slug": "flipt_grpc_cache", "lang": "go", "nc_ok": true, "nc_s": 98.86, "mu_ok": true, "mu_s": 42.67},
+      {"slug": "vuls_redhat_proc", "lang": "go", "nc_ok": true, "nc_s": 95.92, "mu_ok": true, "mu_s": 50.57},
+      {"slug": "vuls_suse_oval", "lang": "go", "nc_ok": true, "nc_s": 191.97, "mu_ok": true, "mu_s": 42.64}
+    ]
   }
 }
