@@ -14,7 +14,7 @@ Everything here stays **100% stock power (575 W, no overclocking)**, **zero qual
 | **CPU** | AMD Ryzen 7 9850X3D (96 MiB L3, ~64 GB/s GMI3 memory bandwidth) |
 | **System RAM** | 96 GB DDR5-6400 |
 | **OS / Driver Model** | Windows 11 (WDDM — NVIDIA excludes GeForce from TCC; AC sleep, hibernate, hybrid sleep, and PCIe ASPM disabled) |
-| **Toolkit** | CUDA 13.0.2 + VS 2022 x64 Release build (`-DBASALT_MODELS="mistral5;qwen4exp;museglimmer"`) |
+| **Toolkit / Driver** | CUDA 13.0.2 (`nvcc 13.0.88`, matching upstream Basalt's official `sm_120` release toolchain) · NVIDIA driver `621.47` (max CUDA `13.5`) · VS 2022 x64 Release (`-DBASALT_MODELS="mistral5;qwen4exp;museglimmer"`) |
 | **Serving** | Single auto-swapping Basalt multi-model router (`1,048,576` max context, `4` concurrent slots, dynamic vision + FFmpeg 8 video + `--media-cache` + `32 GiB`/model NVMe conversation cache) |
 
 ### Hardware & OS Settings (Applied vs. Untouched)
@@ -133,6 +133,24 @@ On top of `5090-dec22` (`76173c9c4`), we ported a **bounded online Suffix Automa
   - **Muse Glimmer 1.5 30B NVFP4:** **`1 / 10` (`10.0%` overall · `1 / 8` = `12.5%` clean)** — resolved `nats-io/nats-server#9008` in just **`117s` wall / `50s` LLM (`4.19×` faster)**, missed `cli/cli#15407`. Totals: `29.1 min` wall (`10.4 min` LLM @ `284.2 tok/s`, `177.2K` tok, `98.1%` prefix hit).
   - *Failure audit:* Both models went `0/3` on the Dec 2026 SymPy symbolic-math PRs and `0/3` on NATS `#9031`/`#9040`/`#8903` (genuine test failures/deadlocks); two PRs (`prometheus#20798` and `cli#15238`) also coupled hidden tests to private internal Go signatures/fields changed in the upstream PR.
 
+### Live Production Upgrade: Basalt `v0.11.0` + 5090 SAM Stack (`perf/dec23-v0110-5090-sam` @ `9f33c8760`, tag `5090-dec23-v0110-sam`)
+
+Rebased our four RTX 5090 performance commits (KV-tail lending beyond 64K, Muse decode attention tile-sharing, and the tuned SAM + 96 KiB JSON-escaped shadow suffix drafter; unused Qwen4 PEFT LoRA dropped) onto upstream Basalt **`v0.11.0`** (`b9aacfdb5`, 181 commits ahead of Dec 22 `b7d92292e`, adding `#3827` SM120 SDSA + AVX-512 sparse `W_down`, `#4079` 240 MiB two-stage verify output head, `#4017` MTP step-0 RAM fallback, `#4035`/`#4047`/`#4029` long-prompt & follow-up TTFT fixes, `#4132` Mistral 5 tool-call header guard, and `#4113` Windows commit separation).
+
+**Paired ABBA `basalt-bench` comparison (`575 W` RTX 5090, INT8 KV, 2 runs/build):**
+
+| Model & Fixture | Dec 22 SAM (`ea9d7017f`) | **Live `v0.11.0` SAM (`9f33c8760`)** | Delta |
+|---|---:|---:|---:|
+| **NemoChonk 95B (`1M · spec 4`)** — Conv | 308.55 | **320.85** | **`+3.99%`** |
+| **NemoChonk 95B (`1M · spec 4`)** — Struct JSON | 1,203.88 | **1,350.05** | **`+12.14%`** |
+| **NemoChonk 95B (`1M · spec 4`)** — Prose | 305.55 | **335.29** | **`+9.73%`** |
+| **NemoChonk 95B (`1M · spec 4`)** — Warm-4 (4 slots) | 428.52 | 425.13 | `−0.79%` |
+| **NemoChonk 95B (`1M · spec 4`)** — PP16K / PP64K | `17,115 / 18,658` | **`17,066 / 18,856`** | `−0.29% / +1.06%` |
+| **Muse Glimmer 1.5 30B (`512K · spec 16`)** — Conv / Struct / Prose / PP16K | `303.1 / 1,134.8 / 226.6 / 12,927` | **`304.3 / 1,134.0 / 226.4 / 13,013`** | `+0.40% / −0.07% / −0.07% / +0.66%` |
+
+- **Production residency & live verification:** `260/512` avg GPU experts/layer (`7,540` total vs `7,598`, trading 2 experts/layer for `#4079`'s 240 MiB 2-stage verify head), `30,620 MiB` total VRAM (`1,432 MiB` free at `1M` context / 4 slots / dynamic vision), live chat smoke **`343.8 tok/s`**, tool-call smoke **`298.0 tok/s`**.
+- **Test & parity disclosure:** 18/20 tests passed (including 52/52 `attn_decode_parity`, `kv_ensure_test`, `suffix_drafter_test`, and 3/3 exact Muse greedy match); the same two pre-existing upstream Windows CUDA 13.0.2 `sm_120` test tolerances (`mistral5_kernels_parity` `#3658` and `mistral5_sdsa_parity` `0.0307 vs 0.0300`) were waived, and NemoChonk greedy strings differ from Dec 22 as expected per the `v0.11.0` kernel updates.
+
 ---
 
 ## What Failed on a Single 32 GB RTX 5090 (Transparent Dead Ends)
@@ -200,7 +218,8 @@ Instead of maintaining a diverging fork of `jesdga95/basalt`, we split tracking 
    - `origin` = `https://github.com/jesdga95/basalt.git` (upstream)
    - `fork` = `https://github.com/xdanny/basalt.git` (your backup/tag remote)
    - Current tracked refs & verified SHAs on `xdanny/basalt`:
-     - `perf/dec22-5090-sam` / tag `5090-dec22-sam` → **`ea9d7017f`** (**live production**: `5090-dec22` + SAM & 96 KiB JSON-escaped shadow suffix drafter)
+     - `perf/dec23-v0110-5090-sam` / tag `5090-dec23-v0110-sam` → **`9f33c8760`** (**live production**: upstream `v0.11.0` `b9aacfdb5` + KV-tail lending + Muse tile-share + tuned SAM & 96 KiB JSON shadow suffix)
+     - `perf/dec22-5090-sam` / tag `5090-dec22-sam` → **`ea9d7017f`** (previous verified rollback: `5090-dec22` + SAM & 96 KiB JSON-escaped shadow suffix drafter)
      - `perf/dec22-5090-max-3233` / tag `5090-dec22` → **`76173c9c4`** (Dec 22 `main` + `#3233` + `#3438` Blackwell port + `#3620` LoRA; verified rollback)
      - `perf/dec22-5090-max` / tag `5090-dec22-rc` → **`88b6eae6b`** (Dec 22 `main` + `#3438` + `#3620`, without `#3233`)
      - `perf/dec20-5090-max` / tag `5090-dec20` → **`4dfab98c0`** (previous verified rollback snapshot)
