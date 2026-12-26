@@ -7,27 +7,186 @@
       "models": [
         {
           "id": "nemochonk-nano-95b",
-          "name": "NemoChonk Nano 95B (Local RTX 5090)",
+          "name": "NemoChonk Nano 95B (1M · 5090)",
           "reasoning": true,
           "input": ["text", "image"],
           "contextWindow": 1048576,
-          "maxTokens": 32768
+          "maxTokens": 65536,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "thinkingLevelMap": {
+            "off": "low",
+            "minimal": "low",
+            "low": "low",
+            "medium": "high",
+            "high": "high",
+            "xhigh": "max",
+            "max": "max"
+          },
+          "samplingParams": {
+            "temperature": 0.0,
+            "thinking_temperature": 0.6,
+            "min_p": 0.005
+          },
+          "samplingParamsByThinkingLevel": {
+            "off": { "reasoning_budget_tokens": 1024 },
+            "minimal": { "reasoning_budget_tokens": 1536 },
+            "low": { "reasoning_budget_tokens": 1536 },
+            "medium": { "reasoning_budget_tokens": 3072 },
+            "high": { "reasoning_budget_tokens": 6144 },
+            "xhigh": { "reasoning_budget_tokens": 0 },
+            "max": { "reasoning_budget_tokens": 0 }
+          },
+          "compat": {
+            "supportsReasoningEffort": true,
+            "thinkingFormat": "openai",
+            "supportsDeveloperRole": false,
+            "supportsStore": false,
+            "supportsUsageInStreaming": true,
+            "requiresReasoningContentOnAssistantMessages": true
+          }
+        },
+        {
+          "id": "nemochonk-concise",
+          "name": "NemoChonk Nano 95B Concise LoRA (0ms swap · 1M · 5090)",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 1048576,
+          "maxTokens": 65536,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "thinkingLevelMap": {
+            "off": "low",
+            "minimal": "low",
+            "low": "low",
+            "medium": "high",
+            "high": "high",
+            "xhigh": "max",
+            "max": "max"
+          },
+          "samplingParams": {
+            "temperature": 0.0,
+            "thinking_temperature": 0.6,
+            "min_p": 0.005
+          },
+          "samplingParamsByThinkingLevel": {
+            "off": { "reasoning_budget_tokens": 1024 },
+            "minimal": { "reasoning_budget_tokens": 1536 },
+            "low": { "reasoning_budget_tokens": 1536 },
+            "medium": { "reasoning_budget_tokens": 3072 },
+            "high": { "reasoning_budget_tokens": 6144 },
+            "xhigh": { "reasoning_budget_tokens": 0 },
+            "max": { "reasoning_budget_tokens": 0 }
+          },
+          "compat": {
+            "supportsReasoningEffort": true,
+            "thinkingFormat": "openai",
+            "supportsDeveloperRole": false,
+            "supportsStore": false,
+            "supportsUsageInStreaming": true,
+            "requiresReasoningContentOnAssistantMessages": true
+          }
         },
         {
           "id": "muse-glimmer-1.5-30b",
-          "name": "Muse Glimmer 1.5 30B NVFP4 (Local RTX 5090)",
+          "name": "Muse Glimmer 1.5 30B NVFP4 INT8 KV + DFlash 2 (1M · 5090)",
           "reasoning": true,
           "input": ["text", "image"],
           "contextWindow": 1048576,
-          "maxTokens": 32768
+          "maxTokens": 65536,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "thinkingLevelMap": {
+            "off": "low",
+            "minimal": "low",
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": "xhigh"
+          },
+          "samplingParams": {
+            "temperature": 0.0,
+            "thinking_temperature": 0.7,
+            "top_p": 0.95,
+            "top_k": 64
+          },
+          "compat": {
+            "supportsReasoningEffort": true,
+            "thinkingFormat": "openai",
+            "supportsDeveloperRole": false,
+            "supportsStore": false,
+            "supportsUsageInStreaming": true,
+            "requiresReasoningContentOnAssistantMessages": true
+          }
+        },
+        {
+          "id": "muse-glimmer-1.5-30b-stq",
+          "name": "Muse Glimmer 1.5 30B STQ-3.50 INT8 KV + DFlash 2 (1M · 5090)",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 1048576,
+          "maxTokens": 65536,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "thinkingLevelMap": {
+            "off": "low",
+            "minimal": "low",
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": "xhigh"
+          },
+          "samplingParams": {
+            "temperature": 0.0,
+            "thinking_temperature": 0.7,
+            "top_p": 0.95,
+            "top_k": 64
+          },
+          "compat": {
+            "supportsReasoningEffort": true,
+            "thinkingFormat": "openai",
+            "supportsDeveloperRole": false,
+            "supportsStore": false,
+            "supportsUsageInStreaming": true,
+            "requiresReasoningContentOnAssistantMessages": true
+          }
         },
         {
           "id": "qwen4-35b-a3b",
-          "name": "Qwen4-35B-A3B NVFP4 (Local RTX 5090)",
+          "name": "Qwen4 35B-A3B NVFP4 + DFlash 2 (1M · 5090)",
           "reasoning": true,
           "input": ["text"],
           "contextWindow": 1048576,
-          "maxTokens": 32768
+          "maxTokens": 65536,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "thinkingLevelMap": {
+            "off": "off",
+            "minimal": "low",
+            "low": "low",
+            "medium": "high",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": "xhigh"
+          },
+          "samplingParams": {
+            "temperature": 0.0,
+            "thinking_temperature": 0.6,
+            "top_p": 0.95,
+            "top_k": 20
+          },
+          "samplingParamsByThinkingLevel": {
+            "low": { "reasoning_budget_tokens": 2048 },
+            "medium": { "reasoning_budget_tokens": 2048 },
+            "high": { "reasoning_budget_tokens": 4096 },
+            "xhigh": { "reasoning_budget_tokens": 0 },
+            "max": { "reasoning_budget_tokens": 0 }
+          },
+          "compat": {
+            "supportsReasoningEffort": true,
+            "thinkingFormat": "openai",
+            "supportsDeveloperRole": false,
+            "supportsStore": false,
+            "supportsUsageInStreaming": true,
+            "requiresReasoningContentOnAssistantMessages": true
+          }
         }
       ]
     }

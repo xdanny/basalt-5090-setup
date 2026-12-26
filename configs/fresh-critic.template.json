@@ -1,0 +1,41 @@
+{
+  "defaultMode": "off",
+  "defaultReviewer": "muse-stq",
+  "maxRounds": 1,
+  "maxTurns": 16,
+  "deepModel": "basalt/nemochonk-nano-95b",
+  "deepLabel": "NemoChonk-95B",
+  "deepThinkingLevel": "high",
+  "presets": {
+    "muse-stq": {
+      "spec": "basalt/muse-glimmer-1.5-30b-stq",
+      "label": "Muse-STQ-3.5",
+      "coresident": false,
+      "inlineChars": 48000
+    },
+    "muse": {
+      "spec": "basalt/muse-glimmer-1.5-30b",
+      "label": "Muse-NVFP4",
+      "coresident": false,
+      "inlineChars": 48000
+    },
+    "nemo": {
+      "spec": "basalt/nemochonk-nano-95b",
+      "label": "NemoChonk-95B",
+      "coresident": false,
+      "inlineChars": 64000
+    },
+    "nemo-concise": {
+      "spec": "basalt/nemochonk-concise",
+      "label": "NemoChonk-Concise",
+      "coresident": true,
+      "inlineChars": 64000
+    },
+    "qwen4": {
+      "spec": "basalt/qwen4-35b-a3b",
+      "label": "Qwen4-35B",
+      "coresident": false,
+      "inlineChars": 48000
+    }
+  }
+}
