@@ -151,6 +151,24 @@ Rebased our four RTX 5090 performance commits (KV-tail lending beyond 64K, Muse 
 - **Production residency & live verification:** `260/512` avg GPU experts/layer (`7,540` total vs `7,598`, trading 2 experts/layer for `#4079`'s 240 MiB 2-stage verify head), `30,620 MiB` total VRAM (`1,432 MiB` free at `1M` context / 4 slots / dynamic vision), live chat smoke **`343.8 tok/s`**, tool-call smoke **`298.0 tok/s`**.
 - **Test & parity disclosure:** 18/20 tests passed (including 52/52 `attn_decode_parity`, `kv_ensure_test`, `suffix_drafter_test`, and 3/3 exact Muse greedy match); the same two pre-existing upstream Windows CUDA 13.0.2 `sm_120` test tolerances (`mistral5_kernels_parity` `#3658` and `mistral5_sdsa_parity` `0.0307 vs 0.0300`) were waived, and NemoChonk greedy strings differ from Dec 22 as expected per the `v0.11.0` kernel updates.
 
+### Live Production Upgrade: Dec 26 `main` + 3-Commit 5090 Stack + Win11 OS Tweaks (`perf/dec26-5090-sam` @ `61b1c47b6`, tag `5090-dec26-sam`)
+
+Rebased onto Dec 26 upstream `main` (`ede07d306`, **821 commits** ahead of Dec 23 `b9aacfdb5`), dropping `eb73600e9` (upstreamed in `#3438`) and porting our 3 remaining custom wins cleanly:
+1. `570d221e0` — 4-slot KV-tail lending beyond 64K (reclaims `~6 GiB` idle VRAM vs clean `main`'s `195/512`, lifting startup residency to **`262/512`** + `#4801` `DecodeCopies`).
+2. `fcdcd0340` — Bounded online SAM + 96 KiB JSON-escaped shadow suffix drafter atop upstream `#4314`/`#4590`/`#4681`/`#4824` (restoring `struct` from clean `main`'s `540` → **`1,346 tok/s`**).
+3. `61b1c47b6` — Fixed `#4164` for Muse Glimmer 4-slot lone-slot 32/64-row wide lookup with `++sh_->blog_gen;` moved unconditionally into `Session::batch_stage()` (fixing a cached-batch-graph stale-logit bug; GPU `museglimmer_draft_test` + 3-slot replay test 100% pass).
+
+Applied stock-safe Windows 11 scheduling & large-page tweaks via [scripts/apply_win11_basalt_tweaks.ps1](scripts/apply_win11_basalt_tweaks.ps1) (`SeLockMemoryPrivilege` 2 MB large pages with `0` error `1314` logs, `UseEcoQoS=0`, `CpuPriorityClass=6` `AboveNormal`, `BasaltServer` task Priority `4`, AC `CPMINCORES=100`, `TdrDelay=15`, Defender exclusions):
+
+| Metric (`575 W` · 4 slots · dynamic vision) | Dec 23 (`9f33c8760`) | Dec 26 Pre-Tweaks (`61b1c47b6`) | **Dec 26 Live + Win11 Tweaks** | Total Lift vs Dec 23 |
+|---|---:|---:|---:|---:|
+| **NemoChonk 95B (`1M`)** — Cold `READY` | `31.43 s` | `14.82 s` | **`13.90 s`** *(live swap `13.6 s`)* | **`2.26×` faster** |
+| **NemoChonk 95B (`1M`)** — Warm-4 (4 slots) | `425.1` | `471.7` | **`512.0`** *(+8.5% from OS tweaks alone!)* | **`+20.4%`** |
+| **NemoChonk 95B (`1M`)** — Conv / Struct / Prose | `316 / 1,352 / 333` | `321.5 / 1,346.2 / 325.2` | **`318.8 / 1,336.0 / 327.6`** | flat / `+1%` |
+| **NemoChonk 95B (`1M`)** — PP16K / PP64K | `17,017 / 17,903` | `17,375 / 18,890` | **`15,127` unprimed / `18,903`** | **`+5.6%`** PP64K (`+16.6%` unprimed PP16K) |
+| **Muse Glimmer 1.5 (`4 slots · spec 16`)** — Struct / Warm-4 / PP16K | `1,151 / 540 / 13,013` | **`1,535.4 / 577.9 / 14,164`** | — | **`+33.4% / +7.0% / +8.8%`** |
+| **Qwen4-35B-A3B (`main` `ede07d306`)** — Conv / Struct / Warm-4 | `702 / 1,412 / 1,230` | **`731 / 1,472 / 1,425`** | — | **`+4.1% / +4.3% / +15.9%`** |
+
 ---
 
 ## What Failed on a Single 32 GB RTX 5090 (Transparent Dead Ends)
@@ -169,7 +187,7 @@ We tested and **rejected** every optimization that lost speed, broke bit-exact p
 | **NemoChonk Flash 422B** | **NO-GO** | `24.1B` active parameters over ~64–68 GB/s dual-channel DDR5 + NVMe spill runs `<5–10 tok/s`. |
 | **Blackwell `L2::evict_first` PTX on MXFP4 decode** | **NO-GO** | Clean 10-line bit-exact PTX patch (`1,536/1,536` parity) gained only `+0.50–0.87%` single-stream while regressing `warm-4` `−0.79%` and `PP1K` `−1.89%` (`−0.05%` geomean across 6 workloads; 4 concurrent slots reuse hot L2 experts). |
 | **3-Tap EAGLE-3 + HASS (`209 MB` sidecar, `spark.cu v7`)** | **NO-GO** | Pinned safetensors audit proved it overlays non-expert MTP weights while keeping all **512 routed MTP experts** (`0 MiB` VRAM freed, `+54 MiB` BF16 fusion matrix). On a verified bit-exact evaluator (`6.39M/6.39M` logits), fastest `K=3` projected only **`+2.50%`** (`392.0 → 401.8 tok/s`); `K=5` (`+6.39%` vs stock `K=5`) was still slower than stock `K=3` (`384.4` vs `392.0`) due to 32 GB spilled-MoE verify cost. |
-| **Rejected Basalt PRs (ABBA-tested)** | **Reverted** | `#3406` (`+11.3%` conv, but shifted greedy tokens via FP32 vs Q8_0 CPU `W_down` + `-3.6%` PP16K); `#3086` (`--kv fp8` conv dipped `-2.15%`); `#3658` (dropped conv `283.9 → 267.8` & shifted greedy); `#3128` (prose greedy mismatch); `#3529` (`-4.5%` conv); `#3663` (regressed PP16K); `#3239` (`-1.5%` warm-4); `#3431` (flat `+0.19%`); `#3519` (lost to `#3438` alone); `#3324` (`+3.1%` warm-4 but dipped PP1K). |
+| **Rejected Basalt PRs (ABBA/single-pass tested)** | **Reverted / Held** | `#4487` (`+4.1%` warm-4 on 9850X3D, but `moe_ring` split overhead regressed single-slot conv `−1.8%`, struct `−1.9%`, prose `−1.6%`, PP16K `−9.8%`); `#4089` (pre-merge: flat PP64K, `4.9×` worse mid-prefill short TTFT); `#4028` (pre-merge: `2×` warm PP1K, but 0/14 cold routed & `−8.9%` concurrent decode); `#3406`; `#3086` (`+85%` KLD, only `+1.8` startup experts w/ KV-tail lend); `#3658`; `#3128`; `#3529`; `#3663`; `#3239`; `#3431`; `#3519`; `#3324`. |
 
 ---
 
@@ -218,7 +236,8 @@ Instead of maintaining a diverging fork of `jesdga95/basalt`, we split tracking 
    - `origin` = `https://github.com/jesdga95/basalt.git` (upstream)
    - `fork` = `https://github.com/xdanny/basalt.git` (your backup/tag remote)
    - Current tracked refs & verified SHAs on `xdanny/basalt`:
-     - `perf/dec23-v0110-5090-sam` / tag `5090-dec23-v0110-sam` → **`9f33c8760`** (**live production**: upstream `v0.11.0` `b9aacfdb5` + KV-tail lending + Muse tile-share + tuned SAM & 96 KiB JSON shadow suffix)
+     - `perf/dec26-5090-sam` / tag `5090-dec26-sam` → **`61b1c47b6`** (**live production**: Dec 26 `main` `ede07d306` + 4-slot KV-tail lending + SAM & 96 KiB JSON shadow + fixed `#4164`)
+     - `perf/dec23-v0110-5090-sam` / tag `5090-dec23-v0110-sam` → **`9f33c8760`** (previous verified rollback: upstream `v0.11.0` `b9aacfdb5` + 4-commit 5090 stack)
      - `perf/dec22-5090-sam` / tag `5090-dec22-sam` → **`ea9d7017f`** (previous verified rollback: `5090-dec22` + SAM & 96 KiB JSON-escaped shadow suffix drafter)
      - `perf/dec22-5090-max-3233` / tag `5090-dec22` → **`76173c9c4`** (Dec 22 `main` + `#3233` + `#3438` Blackwell port + `#3620` LoRA; verified rollback)
      - `perf/dec22-5090-max` / tag `5090-dec22-rc` → **`88b6eae6b`** (Dec 22 `main` + `#3438` + `#3620`, without `#3233`)
