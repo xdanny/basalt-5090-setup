@@ -167,7 +167,10 @@ Applied stock-safe Windows 11 scheduling & large-page tweaks via [scripts/apply_
 | **NemoChonk 95B (`1M`)** — Conv / Struct / Prose | `316 / 1,352 / 333` | `321.5 / 1,346.2 / 325.2` | **`318.8 / 1,336.0 / 327.6`** | flat / `+1%` |
 | **NemoChonk 95B (`1M`)** — PP16K / PP64K | `17,017 / 17,903` | `17,375 / 18,890` | **`15,127` unprimed / `18,903`** | **`+5.6%`** PP64K (`+16.6%` unprimed PP16K) |
 | **Muse Glimmer 1.5 (`4 slots · spec 16`)** — Struct / Warm-4 / PP16K | `1,151 / 540 / 13,013` | **`1,535.4 / 577.9 / 14,164`** | — | **`+33.4% / +7.0% / +8.8%`** |
+| **Muse Glimmer 1.5 STQ-3.50 (`1M · int8 KV · 4 slots`)** — Conv / Struct / Prose / Warm-4 / PP16K | — | — | **`284.9 / 1,052.5 / 213.2 / 496.4 / 6,832`** | `−2.66 GiB` VRAM (`14,994 MiB` free), `−41.5%` code KLD vs NVFP4 |
 | **Qwen4-35B-A3B (`main` `ede07d306`)** — Conv / Struct / Warm-4 | `702 / 1,412 / 1,230` | **`731 / 1,472 / 1,425`** | — | **`+4.1% / +4.3% / +15.9%`** |
+
+- **Zero-fork specialized settings (`basalt_config_multi.json` + Mac `pi`):** Added `conversation-cache-page-lock: "off"` across all 4 aliases, installed `pi-cache-compact@0.3.0` so `pi` compactions reuse Basalt's prefix KV cache, and wired phase-split per-request sampling (`thinking_temperature: 0.6–0.7` + greedy `temperature: 0.0` + per-`/thinking`-level `reasoning_budget_tokens`: NemoChonk `low=1536`, `medium=3072`, `high=6144`, `xhigh/max=0`) directly in `models.json` (live single-stream test hit **`471.4 tok/s`** with `0.046 s` cached TTFT and zero swap).
 
 ---
 
