@@ -12,7 +12,8 @@
         "--max-running", "4",
         "--media-cache",
         "--conv-cache-dir", "E:\\Basalt\\cache\\nemochonk",
-        "--conv-cache-gib", "32"
+        "--conv-cache-gib", "32",
+        "--conversation-cache-page-lock", "off"
       ]
     },
     "muse-glimmer-1.5-30b": {
@@ -24,7 +25,8 @@
         "--max-running", "4",
         "--media-cache",
         "--conv-cache-dir", "E:\\Basalt\\cache\\muse",
-        "--conv-cache-gib", "32"
+        "--conv-cache-gib", "32",
+        "--conversation-cache-page-lock", "off"
       ]
     },
     "qwen4-35b-a3b": {
@@ -36,7 +38,8 @@
         "--max-running", "4",
         "--media-cache",
         "--conv-cache-dir", "E:\\Basalt\\cache\\qwen4",
-        "--conv-cache-gib", "32"
+        "--conv-cache-gib", "32",
+        "--conversation-cache-page-lock", "off"
       ]
     }
   }
