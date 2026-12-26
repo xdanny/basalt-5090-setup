@@ -195,8 +195,32 @@ Applied stock-safe Windows 11 scheduling & large-page tweaks via [scripts/apply_
 | **Muse NVFP4 (`nvfp4` KV)** — Dec 22 `5090-sam` | **`128/128`** (`100%`) | **`15.2 min` (`913.2 s`)** | `9.2 min` (`551.2 s`) | `334.0` | `184,095` | `136` | `95.43%` |
 | **Muse NVFP4 (`int8` KV)** — Dec 26 Full Stack | **`128/128`** (`100%`) | `15.9 min` (`951.6 s`)\*\* | **`7.6 min` (`454.9 s`, `1.21×` vs Dec 22)** | **`368.2`** (`+10.2%`) | **`167,483`** (`−9.0%`) | **`130`** | `93.42%` |
 
-*\*NemoChonk-Concise missed 1 subtle 3-tx SSI test (`test_ssi_read_only_anomaly_3tx_blocked_or_safe` on `hard3`) and jumped from `226 → 574` turns (`+3.4 min` non-LLM tool overhead), while Muse on the identical `pi-lsp-extension` + `pi-rtk-optimizer` harness dropped from `136 → 130` turns — isolating `thinking-max-codeblocks: 3` as overly aggressive for greenfield planning (Basalt docs recommend `6–8`).*  
+*\*NemoChonk-Concise missed 1 subtle 3-tx SSI test (`test_ssi_read_only_anomaly_3tx_blocked_or_safe` on `hard3`) and jumped from `226 → 574` turns (`+3.4 min` non-LLM tool overhead), while Muse on the identical `pi-lsp-extension` + `pi-rtk-optimizer` harness dropped from `136 → 130` turns — isolating `thinking-max-codeblocks: 3` as overly aggressive for greenfield planning (subsequently relaxed to `8` on `nemochonk-nano-95b` and `6` on `nemochonk-concise`).*  
 *\*\*Muse's `hard4_sat_cdcl` LLM time dropped `66.0s → 52.9s` (`1.25×` faster), while local Python SAT fuzz execution took `404.5s` vs `345.0s` on Dec 22 (`+59.5s` non-LLM time).*
+
+### Live Production Upgrade: Wave 1 + Wave 2 Cross-Engine Kernels (`exp/dec26-wave2-kernels` @ `292bc514b`, 100% Lossless)
+
+Auditing Basalt's `mistral5`, `museglimmer`, `stq_dense`, and `pool_groups` source against `KTransformers`, `ExLlamaV3`, `Fiddler`, `SVIP`, and `sm_120` hardware specs unlocked **8 clean lossless commits** deployed live at stock **575.00 W** (**8/8 targeted GPU tests PASS**, `0` failures):
+
+1. **WDDM SM-UVA PCIe 5.0 ×16 hardware gate (`bench_wddm_uva.cu`):** Simultaneous 7-core Zen 5 AVX-512 + 24 RTX 5090 CTAs (`ld.global.nc.v4.u32` over `cudaHostAllocMapped`) hit **`90.14 GB/s` peak / `86.02 GB/s` sustained** vs `58.8–62.5 GB/s` CPU-alone (**`+44% to +46%`**), tapping the ~26–28 GB/s of cIOD DDR5-6400 bandwidth stranded behind Zen 5's single-CCD GMI3 wall with zero WDDM Copy Engine stalls.
+2. **Wave 1 (`346517f51`, 4 commits):** Muse STQ multi-slot `T=64` wide-lookup unlock (`model.hpp:48`) + wave-aware gate+up prompt strips (`2048 → 3328` killing the `512 = 3×170+2` 170-SM cliff); NemoChonk `experts.cpp` `learn()` accepted-row filter (fixing rejected-draft cache pollution); dead-code `MTP → SAM` bridge fix (`slot_window.cpp`); and **lossless `min(1, p/q)` speculative sampling** (`mx_screen_sample` → `drawn_pick`) for `mistral5` MTP at `T > 0`.
+3. **Wave 2 (`292bc514b`, 4 commits):**
+   - `9da2a2e9e`: **NemoChonk in-graph 24-CTA PCIe 5.0 SM-UVA spillover** (`mxfp4_uva.cuh`, `38%` GPU UVA / `62%` CPU AVX-512 miss partition on `uva_stream`, `0.8 MiB` scratch, zero CUDA graph breaks).
+   - `8547652ac`: **Muse STQ-3.50 170-SM 1-Wave Split-K** (`ks=3`/`2`, `624`/`544` CTAs with ordered reduction, bitwise `T=1..64` parity; `ffn_down -27%` & `attn_qgkv -32%` at `T=1`, peaking at **`1,770 GB/s`** = `98.8%` of RTX 5090 GDDR7 peak).
+   - `b92c9ade9`: **NemoChonk SVIP per-step dynamic MTP (`K ≤ 6`)** + **single-CCD `G==1` L3 warming** (`pool_groups.cpp`).
+   - `292bc514b`: **Muse Glimmer GPU `tree_verify_sample`** for `T > 0` DFlash-2 tree verification.
+
+| Model (`1M · 4 slots · stock 575 W`) | Dec 26 Baseline (`61b1c47b6`) | Wave 1 (`346517f51`) | **Wave 2 Live (`292bc514b`)** | Cumulative Gain |
+|---|---:|---:|---:|---:|
+| **NemoChonk 95B (`fp8` KV · `spec 4`)** — Live `conv` (`T=0.6`) | `318.8` | `358.1` | **`378.5`** | **`+18.7%`** *(~`2.0×` vs `v0.9.0`)* |
+| **NemoChonk 95B** — Live `prose` (`T=0.6`) / `prime4` / `warm4` | `327.6 / 327.4 / 512.0` | `331.4 / 341.3 / 516.1` | **`350.3 / 390.2 / 528.4`** | **`+6.9% / +19.2% / +3.2%`** |
+| **Muse STQ-3.50 (`int8` KV · `spec 16`)** — Live `conv` (`T=0.6`) | `284.9` | `291.6` | **`324.5`** | **`+13.9%`** *(matches NVFP4 w/ `−41.5%` KLD!)* |
+| **Muse STQ-3.50** — `struct` / `warm4` / `pp16k` | `1,052.5 / 496.4 / 6,832` | `1,485.3 / 552.1 / 7,080` | **`1,514.9 / 541.5 / 7,276`** | **`+43.9% / +9.1% / +6.5%`** |
+| **Muse NVFP4 (`int8` KV · `spec 16`)** — Live `conv` / `prose` / `warm4` | `305.9 / 229.2 / 576.2` | — | **`326.4 / 243.9 / 618.0`** | **`+6.7% / +6.4% / +7.3%`** |
+
+- **4-Slot Execution-Verified Best-of-4 (`warm-4` on live Wave 2 `muse-glimmer-1.5-30b-stq`):**
+  - **`swepro/ansible_mount_facts` (`46/48` solo):** `slot3` (`alt_hypothesis`) flipped to **`48/48` RESOLVED (`100%` — `8/8` SWE-bench Pro Hard!)** in **`302.0 s` (`5.0 min`)** across all 4 parallel `pi` agents at **`492.6 tok/s` aggregate live over Tailscale** — still **`1.41×` faster than a single NemoChonk 95B run (`427.1 s`)**.
+  - **`late2026/cli_15407_git_cred_helper`:** `0/4` solved (`154.2 s` total, `286.0 agg tok/s`), confirming a genuine 30B vs 95B capacity boundary where NemoChonk 95B resolves on Pass@1 (`38.3 s`) — validating a 2-tier **Muse STQ Best-of-4 → NemoChonk 95B escalation** workflow.
 
 ---
 
@@ -266,7 +290,9 @@ Instead of maintaining a diverging fork of `jesdga95/basalt`, we split tracking 
    - `origin` = `https://github.com/jesdga95/basalt.git` (upstream)
    - `fork` = `https://github.com/xdanny/basalt.git` (your backup/tag remote)
    - Current tracked refs & verified SHAs on `xdanny/basalt`:
-     - `perf/dec26-5090-sam` / tag `5090-dec26-sam` → **`61b1c47b6`** (**live production**: Dec 26 `main` `ede07d306` + 4-slot KV-tail lending + SAM & 96 KiB JSON shadow + fixed `#4164`)
+     - `exp/dec26-wave2-kernels` → **`292bc514b`** (**live production**: Wave 1 `346517f51` + NemoChonk SM-UVA PCIe5 spillover + Muse STQ 170-SM Split-K + SVIP dynamic MTP/L3 warming + Muse GPU `tree_verify_sample`)
+     - `exp/dec26-wave1-breakthroughs` → **`346517f51`** (Wave 1 lossless stack: STQ 64-row lookup & 3328 strips + `learn()` accepted-row fix + `MTP→SAM` bridge + `mistral5` lossless `min(1, p/q)` speculative sampling)
+     - `perf/dec26-5090-sam` / tag `5090-dec26-sam` → **`61b1c47b6`** (Dec 26 `main` `ede07d306` + 4-slot KV-tail lending + SAM & 96 KiB JSON shadow + fixed `#4164`; verified rollback)
      - `perf/dec23-v0110-5090-sam` / tag `5090-dec23-v0110-sam` → **`9f33c8760`** (previous verified rollback: upstream `v0.11.0` `b9aacfdb5` + 4-commit 5090 stack)
      - `perf/dec22-5090-sam` / tag `5090-dec22-sam` → **`ea9d7017f`** (previous verified rollback: `5090-dec22` + SAM & 96 KiB JSON-escaped shadow suffix drafter)
      - `perf/dec22-5090-max-3233` / tag `5090-dec22` → **`76173c9c4`** (Dec 22 `main` + `#3233` + `#3438` Blackwell port + `#3620` LoRA; verified rollback)
