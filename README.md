@@ -180,6 +180,24 @@ Applied stock-safe Windows 11 scheduling & large-page tweaks via [scripts/apply_
   - **Phase-split sampling + per-`/thinking`-level budgets:** `temperature: 0.0` (greedy code/tool calls) + `thinking_temperature: 0.6` (NemoChonk/Qwen4) or `0.7` (Muse), with NemoChonk budgets `low=1536`, `medium=3072`, `high=6144`, `xhigh/max=0` (live single-stream test hit **`471.4 tok/s`** with `0.046s` cached TTFT and zero swap).
   - **Prefix-cache-safe extensions (all verified zero per-turn prompt mutation):** [configs/pi-basalt-hygiene.ts](configs/pi-basalt-hygiene.ts), `pi-cache-compact` (prefix-preserving compaction), `rtk` + `pi-rtk-optimizer` (compacts verbose `pytest`/`go test`/build/`git` bash outputs with `readCompaction: false`), `pi-lsp-extension` + `pyright-langserver` / `gopls` / `typescript-language-server` / `rust-analyzer` (automatic max-10-line post-edit error feedback + Tree-sitter `ast_search` & `code_overview`), and `fresh-critic` (`defaultMode: "off"` for on-demand `/critic now` cross-family local audits without surprise swaps).
 
+- **Dec 26 End-to-End Real-Coding Validation & Full 128-Test Re-Run (`pi 1.12.0` full harness over Tailscale):**
+  - **Targeted separating-task check (`fast_val`):**
+    - **Muse KLD → accuracy ladder on `ansible_mount_facts` (SWE-bench Pro Hard, 48 hidden tests):** `NVFP4 + nvfp4 KV` `42/48` (`6` fail, `137.5s`) → `NVFP4 + int8 KV` **`44/48`** (`4` fail, `150.7s`, `325.9 tok/s`) → `STQ-3.50-Attn4.00 + int8 KV` **`46/48`** (`2` fail, `137.9s`, `271.1 tok/s`, fewer turns `20` vs `34` & fewer tokens `34.4K` vs `42.0K`), plus STQ fixed `TestHelperIsOurs/ours` on `cli/cli#15407` (still missed the two `!`-less relative/Windows-drive cases).
+    - **NemoChonk-Concise on hardest 128-test tasks:** `hard3_mvcc_txdb` `12/12` in `173.8s` (`1.38×`, `-26.2%` tok, `349.1 tok/s`, `99.07%` KV hit); `hard2_bytecode_vm` `12/12` in `305.5s` (`1.27×`, `-14.0%` tok, `384.2 tok/s`, `99.78%` KV hit). Late-2026 `nats_8903_config_check_dir` remained unresolved (`457.8s`, `NewTicker` zero-interval panic).
+  - **Full 128-hidden-test comparison (Dec 20 → Dec 22 SAM → Dec 26 full stack):**
+
+| Model & Stack (`pi --thinking high` over Tailscale) | Score | Wall Time | Pure LLM Active Time | Live LLM tok/s | Output Tokens | Turns | Prefix KV Hit |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **NemoChonk 95B** — Dec 20 Baseline | `127/128` (`99.2%`) | `49.5 min` (`2,968.3 s`) | — | `~210–229` | — | — | — |
+| **NemoChonk 95B** — Dec 22 `5090-sam` | **`128/128`** (`100%`) | `32.6 min` (`1,956.7 s`) | `29.8 min` (`1,787.7 s`) | `294.5` | `526,511` | `226` | `98.76%` |
+| **NemoChonk-Concise** — Dec 26 Full Stack | `127/128` (`99.2%`)* | **`28.8 min` (`1,725.8 s`, `1.72×` vs Dec 20)** | **`22.6 min` (`1,353.9 s`, `1.32×` vs Dec 22)** | **`355.0`** (`+20.5%`) | **`480,613`** (`−8.7%`) | `574`\* | **`99.04%`** |
+| **Muse Glimmer 1.5** — Dec 20 Baseline | `126/128` (`98.4%`) | `30.6 min` (`1,833.1 s`) | — | — | — | — | — |
+| **Muse NVFP4 (`nvfp4` KV)** — Dec 22 `5090-sam` | **`128/128`** (`100%`) | **`15.2 min` (`913.2 s`)** | `9.2 min` (`551.2 s`) | `334.0` | `184,095` | `136` | `95.43%` |
+| **Muse NVFP4 (`int8` KV)** — Dec 26 Full Stack | **`128/128`** (`100%`) | `15.9 min` (`951.6 s`)\*\* | **`7.6 min` (`454.9 s`, `1.21×` vs Dec 22)** | **`368.2`** (`+10.2%`) | **`167,483`** (`−9.0%`) | **`130`** | `93.42%` |
+
+*\*NemoChonk-Concise missed 1 subtle 3-tx SSI test (`test_ssi_read_only_anomaly_3tx_blocked_or_safe` on `hard3`) and jumped from `226 → 574` turns (`+3.4 min` non-LLM tool overhead), while Muse on the identical `pi-lsp-extension` + `pi-rtk-optimizer` harness dropped from `136 → 130` turns — isolating `thinking-max-codeblocks: 3` as overly aggressive for greenfield planning (Basalt docs recommend `6–8`).*  
+*\*\*Muse's `hard4_sat_cdcl` LLM time dropped `66.0s → 52.9s` (`1.25×` faster), while local Python SAT fuzz execution took `404.5s` vs `345.0s` on Dec 22 (`+59.5s` non-LLM time).*
+
 ---
 
 ## What Failed on a Single 32 GB RTX 5090 (Transparent Dead Ends)
