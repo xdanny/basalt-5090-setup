@@ -41,6 +41,19 @@
         "--conv-cache-gib", "32",
         "--conversation-cache-page-lock", "off"
       ]
+    },
+    "muse-glimmer-1.5-30b-stq": {
+      "pack": "E:\\Basalt\\models\\Muse-Glimmer-1.5-30B-STQ-3.50bpw-Attn4.00.basalt",
+      "args": [
+        "--kv", "int8",
+        "--spec", "16",
+        "--max-context", "1048576",
+        "--max-running", "4",
+        "--media-cache",
+        "--conv-cache-dir", "E:\\Basalt\\cache\\muse-stq",
+        "--conv-cache-gib", "32",
+        "--conversation-cache-page-lock", "off"
+      ]
     }
   }
 }
