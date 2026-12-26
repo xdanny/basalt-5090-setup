@@ -16,7 +16,7 @@
       "vision": "dynamic",
       "media-cache": true,
       "fit-max-tokens": true,
-      "thinking-max-codeblocks": 3,
+      "thinking-max-codeblocks": 8,
       "reasoning-wrap-up": "bare",
       "thinking-loop-tokens": 128,
       "conversation-cache-dir": "E:\\Basalt\\cache\\nemochonk",
@@ -32,7 +32,7 @@
         "scale": 0.85
       },
       "fit-max-tokens": true,
-      "thinking-max-codeblocks": 3,
+      "thinking-max-codeblocks": 6,
       "reasoning-wrap-up": "bare",
       "thinking-loop-tokens": 128
     },
