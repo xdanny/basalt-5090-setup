@@ -279,5 +279,38 @@
       "prefix_hit_pct": 98.11,
       "resolved_slugs": ["nats_9008_unsub_race"]
     }
+  },
+  "dec26_fast_val_and_128_coding": {
+    "date": "2026-12-26",
+    "stack": "perf/dec26-5090-sam (61b1c47b67) + Win11 tweaks + Dec 26 settings/LoRA + full pi 1.12.0 harness",
+    "muse_ansible_mount_facts_kld_ladder": {
+      "nvfp4_nvfp4_kv": {"passed": 42, "total": 48, "wall_s": 137.49, "output_tokens": 39404},
+      "nvfp4_int8_kv": {"passed": 44, "total": 48, "wall_s": 150.70, "output_tokens": 42005, "llm_tok_s": 325.9, "turns": 34},
+      "stq350_int8_kv": {"passed": 46, "total": 48, "wall_s": 137.89, "output_tokens": 34427, "llm_tok_s": 271.1, "turns": 20}
+    },
+    "coding_128_tests": {
+      "nemochonk_concise": {
+        "passed": 127,
+        "total": 128,
+        "wall_s": 1725.75,
+        "llm_s": 1353.94,
+        "llm_tok_s": 355.0,
+        "output_tokens": 480613,
+        "turns": 574,
+        "tools": 670,
+        "prefix_hit_pct": 99.04
+      },
+      "muse_nvfp4_int8_kv": {
+        "passed": 128,
+        "total": 128,
+        "wall_s": 951.63,
+        "llm_s": 454.91,
+        "llm_tok_s": 368.2,
+        "output_tokens": 167483,
+        "turns": 130,
+        "tools": 166,
+        "prefix_hit_pct": 93.42
+      }
+    }
   }
 }
