@@ -1,59 +1,83 @@
 {
-  "host": "127.0.0.1",
-  "port": 8080,
-  "default_model": "nemochonk-nano-95b",
-  "models": {
-    "nemochonk-nano-95b": {
-      "pack": "E:\\Basalt\\models\\NemoChonk-Nano-95B-A7B.basalt",
-      "args": [
-        "--kv", "fp8",
-        "--spec", "4",
-        "--max-context", "1048576",
-        "--max-running", "4",
-        "--media-cache",
-        "--conv-cache-dir", "E:\\Basalt\\cache\\nemochonk",
-        "--conv-cache-gib", "32",
-        "--conversation-cache-page-lock", "off"
-      ]
+  "version": 2,
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8080,
+    "max-loaded-models": 1
+  },
+  "models": [
+    {
+      "model": "E:\\Basalt\\models\\NemoChonk-Nano-95B-A7B.basalt",
+      "alias": "nemochonk-nano-95b",
+      "kv": "fp8",
+      "spec": 4,
+      "max-context": 1048576,
+      "max-running": 4,
+      "vision": "dynamic",
+      "media-cache": true,
+      "fit-max-tokens": true,
+      "thinking-max-codeblocks": 3,
+      "reasoning-wrap-up": "bare",
+      "thinking-loop-tokens": 128,
+      "conversation-cache-dir": "E:\\Basalt\\cache\\nemochonk",
+      "conversation-cache-disk-mib": 32768,
+      "conversation-cache-disk-queue-mib": 256,
+      "conversation-cache-page-lock": "off"
     },
-    "muse-glimmer-1.5-30b": {
-      "pack": "E:\\Basalt\\models\\Muse-Glimmer-1.5-30B-NVFP4.basalt",
-      "args": [
-        "--kv", "nvfp4",
-        "--spec", "16",
-        "--max-context", "1048576",
-        "--max-running", "4",
-        "--media-cache",
-        "--conv-cache-dir", "E:\\Basalt\\cache\\muse",
-        "--conv-cache-gib", "32",
-        "--conversation-cache-page-lock", "off"
-      ]
+    {
+      "alias": "nemochonk-concise",
+      "base": "nemochonk-nano-95b",
+      "adapter": {
+        "file": "E:\\Basalt\\adapters\\nemochonk-concise-think-lora-filtered",
+        "scale": 0.85
+      },
+      "fit-max-tokens": true,
+      "thinking-max-codeblocks": 3,
+      "reasoning-wrap-up": "bare",
+      "thinking-loop-tokens": 128
     },
-    "qwen4-35b-a3b": {
-      "pack": "E:\\Basalt\\models\\Qwen4-35B-A3B-NVFP4.basalt",
-      "args": [
-        "--kv", "nvfp4",
-        "--spec", "8",
-        "--max-context", "1048576",
-        "--max-running", "4",
-        "--media-cache",
-        "--conv-cache-dir", "E:\\Basalt\\cache\\qwen4",
-        "--conv-cache-gib", "32",
-        "--conversation-cache-page-lock", "off"
-      ]
+    {
+      "model": "E:\\Basalt\\models\\Muse-Glimmer-1.5-30B-NVFP4.basalt",
+      "alias": "muse-glimmer-1.5-30b",
+      "kv": "int8",
+      "spec": 16,
+      "max-context": 1048576,
+      "max-running": 4,
+      "vision": "dynamic",
+      "media-cache": true,
+      "fit-max-tokens": true,
+      "conversation-cache-dir": "E:\\Basalt\\cache\\muse",
+      "conversation-cache-disk-mib": 32768,
+      "conversation-cache-disk-queue-mib": 512,
+      "conversation-cache-page-lock": "off"
     },
-    "muse-glimmer-1.5-30b-stq": {
-      "pack": "E:\\Basalt\\models\\Muse-Glimmer-1.5-30B-STQ-3.50bpw-Attn4.00.basalt",
-      "args": [
-        "--kv", "int8",
-        "--spec", "16",
-        "--max-context", "1048576",
-        "--max-running", "4",
-        "--media-cache",
-        "--conv-cache-dir", "E:\\Basalt\\cache\\muse-stq",
-        "--conv-cache-gib", "32",
-        "--conversation-cache-page-lock", "off"
-      ]
+    {
+      "model": "E:\\Basalt\\models\\Muse-Glimmer-1.5-30B-STQ-3.50bpw-Attn4.00.basalt",
+      "alias": "muse-glimmer-1.5-30b-stq",
+      "kv": "int8",
+      "spec": 16,
+      "max-context": 1048576,
+      "max-running": 4,
+      "vision": "dynamic",
+      "media-cache": true,
+      "fit-max-tokens": true,
+      "conversation-cache-dir": "E:\\Basalt\\cache\\muse-stq",
+      "conversation-cache-disk-mib": 32768,
+      "conversation-cache-disk-queue-mib": 512,
+      "conversation-cache-page-lock": "off"
+    },
+    {
+      "model": "E:\\Basalt\\models\\Qwen4-35B-A3B-NVFP4.basalt",
+      "alias": "qwen4-35b-a3b",
+      "kv": "nvfp4",
+      "spec": 8,
+      "max-context": 1048576,
+      "max-running": 4,
+      "fit-max-tokens": true,
+      "conversation-cache-dir": "E:\\Basalt\\cache\\qwen4",
+      "conversation-cache-disk-mib": 32768,
+      "conversation-cache-disk-queue-mib": 512,
+      "conversation-cache-page-lock": "off"
     }
-  }
+  ]
 }
