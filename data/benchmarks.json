@@ -361,5 +361,35 @@
         "agg_tok_s": 286.0
       }
     }
+  },
+  "dec27_wave3_kernels": {
+    "date": "2026-12-27",
+    "commit": "3842a1be1",
+    "muse_stq350_wave3_tok_s": {
+      "pp16k": 9852.8,
+      "pp16k_ttft_ms": 1525.8,
+      "prime4": 215.5,
+      "conv": 285.5,
+      "conv_t06_drawn": 322.9,
+      "prose_t06_drawn": 220.1,
+      "struct": 1499.1,
+      "warm4": 528.4
+    },
+    "muse_nvfp4_wave3_tok_s": {
+      "conv": 310.3,
+      "conv_t06_drawn": 328.8,
+      "prose": 233.9,
+      "prose_t06_drawn": 246.8,
+      "struct": 1920.9,
+      "warm4": 624.0
+    },
+    "nemochonk_wave3_tok_s": {
+      "warm4": 555.3,
+      "cpu_pool_eff_gb_s": 74.9,
+      "conv_t0": 366.9,
+      "conv_t06_drawn_ab": 373.3,
+      "prose": 325.9,
+      "pp16k_decode": 207.0
+    }
   }
 }

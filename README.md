@@ -222,6 +222,13 @@ Auditing Basalt's `mistral5`, `museglimmer`, `stq_dense`, and `pool_groups` sour
   - **`swepro/ansible_mount_facts` (`46/48` solo):** `slot3` (`alt_hypothesis`) flipped to **`48/48` RESOLVED (`100%` — `8/8` SWE-bench Pro Hard!)** in **`302.0 s` (`5.0 min`)** across all 4 parallel `pi` agents at **`492.6 tok/s` aggregate live over Tailscale** — still **`1.41×` faster than a single NemoChonk 95B run (`427.1 s`)**.
   - **`late2026/cli_15407_git_cred_helper`:** `0/4` solved (`154.2 s` total, `286.0 agg tok/s`), confirming a genuine 30B vs 95B capacity boundary where NemoChonk 95B resolves on Pass@1 (`38.3 s`) — validating a 2-tier **Muse STQ Best-of-4 → NemoChonk 95B escalation** workflow.
 
+### Live Production Upgrade: Wave 3 Heavyweight Kernels (`exp/dec26-wave3-kernels` @ `3842a1be1`, 10/10 Tests PASS)
+
+Stacked 3 clean commits atop Wave 2 (`292bc514b`) at stock **575.00 W** (leaving `17.31 GiB` free physical RAM / `16.74 GiB` free commit and `1,574 MiB` free VRAM):
+1. `59f82bf72`: **Muse STQ-3.50 `PAIR1 → NVFP4` Hadamard-rotated prompt prefill (`BASALT_STQ_PROMPT_FP4`, default ON):** Feeds `fp4_dense` (`mxf4nvf4.m16n8k64`) while keeping 100% of decode exact STQ-3.50 — jumping STQ `pp16k` **`7,275.6 → 9,852.8 tok/s` (`+35.4%`, `+44.2%` vs Dec 26)**, cutting `pp16k` TTFT **`-534 ms` (`2,060 → 1,526 ms`)**, lifting `prime4` **`+26.3%`** (`170.7 → 215.5`), and trimming `conv`/`prose` TTFT **`-17.8%` to `-28.1%`**.
+2. `5eeb18d79`: **CUDA-graphed multi-slot `draft_batch` + `draft_commit` (100% bit-exact):** Lifted Muse NVFP4 `conv` **`+2.4%`** (`310.3` / `328.8` drawn), `prose` **`+2.4%`** (`233.9` / `246.8` drawn), `struct` **`1,920.9`**, and **`warm4` `624.0 tok/s`** (`+8.3%` vs Dec 26). *(Note: `window_gemm_nvfp4` FP16-accum MMA was benchmarked and reverted cleanly after BF16→FP16 conversion + 255-reg pressure proved slower; Muse 2-bit L2 screen was skipped because 202K rows = `400.8 MiB`, 4.2× larger than RTX 5090's 96 MB L2.)*
+3. `3842a1be1`: **NemoChonk 95B HOBBIT asymmetric cold-RAM `IQ3_XXS` CPU `up` mirror (`BASALT_COLD_IQ3`, default ON):** Mirrors only dense `up` (`16.08 GiB` host RAM, quantized on GPU in `4.2–4.7 s`, `-27.9%` GMI3 bytes) while keeping VRAM experts, SM-UVA spillover (`28%`), and sparse `down` **100% bit-exact MXFP4**. Lifted CPU pool effective bandwidth **`56.3 → 74.9 GB/s` (`+33.0%`)**, pushing NemoChonk **`warm4` to an all-time record `555.3 tok/s` (`+5.1%` vs Wave 2, `+30.6%` vs Dec 23)**, `pp16k` decode **`+6.9%`** (`207.0`), `prose` **`+2.8%`** (`325.9`), and `conv_t0` **`366.9`** (`374.0` / `373.3` drawn in isolated A/B).
+
 ---
 
 ## What Failed on a Single 32 GB RTX 5090 (Transparent Dead Ends)
@@ -290,7 +297,8 @@ Instead of maintaining a diverging fork of `jesdga95/basalt`, we split tracking 
    - `origin` = `https://github.com/jesdga95/basalt.git` (upstream)
    - `fork` = `https://github.com/xdanny/basalt.git` (your backup/tag remote)
    - Current tracked refs & verified SHAs on `xdanny/basalt`:
-     - `exp/dec26-wave2-kernels` → **`292bc514b`** (**live production**: Wave 1 `346517f51` + NemoChonk SM-UVA PCIe5 spillover + Muse STQ 170-SM Split-K + SVIP dynamic MTP/L3 warming + Muse GPU `tree_verify_sample`)
+     - `exp/dec26-wave3-kernels` → **`3842a1be1`** (**live production**: Wave 2 `292bc514b` + Muse STQ `PAIR1 → NVFP4` prompt prefill + CUDA-graphed `draft_batch`/`draft_commit` + NemoChonk HOBBIT cold-RAM `IQ3_XXS` `up` mirror)
+     - `exp/dec26-wave2-kernels` → **`292bc514b`** (Wave 2 100% lossless stack: NemoChonk SM-UVA PCIe5 spillover + Muse STQ 170-SM Split-K + SVIP dynamic MTP/L3 warming + Muse GPU `tree_verify_sample`; verified rollback)
      - `exp/dec26-wave1-breakthroughs` → **`346517f51`** (Wave 1 lossless stack: STQ 64-row lookup & 3328 strips + `learn()` accepted-row fix + `MTP→SAM` bridge + `mistral5` lossless `min(1, p/q)` speculative sampling)
      - `perf/dec26-5090-sam` / tag `5090-dec26-sam` → **`61b1c47b6`** (Dec 26 `main` `ede07d306` + 4-slot KV-tail lending + SAM & 96 KiB JSON shadow + fixed `#4164`; verified rollback)
      - `perf/dec23-v0110-5090-sam` / tag `5090-dec23-v0110-sam` → **`9f33c8760`** (previous verified rollback: upstream `v0.11.0` `b9aacfdb5` + 4-commit 5090 stack)
