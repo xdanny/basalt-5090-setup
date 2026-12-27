@@ -190,10 +190,13 @@ Applied stock-safe Windows 11 scheduling & large-page tweaks via [scripts/apply_
 |---|---:|---:|---:|---:|---:|---:|---:|
 | **NemoChonk 95B** — Dec 20 Baseline | `127/128` (`99.2%`) | `49.5 min` (`2,968.3 s`) | — | `~210–229` | — | — | — |
 | **NemoChonk 95B** — Dec 22 `5090-sam` | **`128/128`** (`100%`) | `32.6 min` (`1,956.7 s`) | `29.8 min` (`1,787.7 s`) | `294.5` | `526,511` | `226` | `98.76%` |
-| **NemoChonk-Concise** — Dec 26 Full Stack | `127/128` (`99.2%`)* | **`28.8 min` (`1,725.8 s`, `1.72×` vs Dec 20)** | **`22.6 min` (`1,353.9 s`, `1.32×` vs Dec 22)** | **`355.0`** (`+20.5%`) | **`480,613`** (`−8.7%`) | `574`\* | **`99.04%`** |
+| **NemoChonk-Concise** — Dec 26 Full Stack | `127/128` (`99.2%`)* | `28.8 min` (`1,725.8 s`, `1.72×` vs Dec 20) | `22.6 min` (`1,353.9 s`, `1.32×` vs Dec 22) | `355.0` (`+20.5%`) | `480,613` (`−8.7%`) | `574`\* | `99.04%` |
+| **NemoChonk-Concise** — **Dec 27 Wave 3 + CU13.2** | `127/128` (`99.2%`) | **`24.5 min` (`1,472.4 s`, `2.02×` vs Dec 20!)** | **`19.7 min` (`1,182.2 s`, `1.51×` vs Dec 22!)** | **`415.9`** (`+41.2%`) | `491,684` (`−6.6%`) | `422` | **`98.86%`** |
 | **Muse Glimmer 1.5** — Dec 20 Baseline | `126/128` (`98.4%`) | `30.6 min` (`1,833.1 s`) | — | — | — | — | — |
-| **Muse NVFP4 (`nvfp4` KV)** — Dec 22 `5090-sam` | **`128/128`** (`100%`) | **`15.2 min` (`913.2 s`)** | `9.2 min` (`551.2 s`) | `334.0` | `184,095` | `136` | `95.43%` |
-| **Muse NVFP4 (`int8` KV)** — Dec 26 Full Stack | **`128/128`** (`100%`) | `15.9 min` (`951.6 s`)\*\* | **`7.6 min` (`454.9 s`, `1.21×` vs Dec 22)** | **`368.2`** (`+10.2%`) | **`167,483`** (`−9.0%`) | **`130`** | `93.42%` |
+| **Muse NVFP4 (`nvfp4` KV)** — Dec 22 `5090-sam` | **`128/128`** (`100%`) | `15.2 min` (`913.2 s`) | `9.2 min` (`551.2 s`) | `334.0` | `184,095` | `136` | `95.43%` |
+| **Muse NVFP4 (`int8` KV)** — Dec 26 Full Stack | **`128/128`** (`100%`) | `15.9 min` (`951.6 s`)\*\* | `7.6 min` (`454.9 s`, `1.21×` vs Dec 22) | `368.2` (`+10.2%`) | **`167,483`** (`−9.0%`) | **`130`** | `93.42%` |
+| **Muse NVFP4 (`int8` KV)** — **Dec 27 Wave 3 + CU13.2** | `126/128` (`98.4%`) | **`8.9 min` (`531.9 s`, `3.45×` vs Dec 20!)** | **`6.9 min` (`416.3 s`, `1.32×` vs Dec 22!)** | **`429.0`** (`+28.4%`) | `178,614` (`−3.0%`) | `146` | `95.27%` |
+| **Muse STQ-3.50 (`int8` KV)** — **Dec 27 Wave 3 + CU13.2** | `127/128` (`99.2%`) | **`13.2 min` (`793.1 s`, `1.15×` vs Dec 22 NVFP4!)** | `9.3 min` (`558.5 s`) | **`361.0`** | `201,597` | `165` | **`96.11%`** |
 
 *\*NemoChonk-Concise missed 1 subtle 3-tx SSI test (`test_ssi_read_only_anomaly_3tx_blocked_or_safe` on `hard3`) and jumped from `226 → 574` turns (`+3.4 min` non-LLM tool overhead), while Muse on the identical `pi-lsp-extension` + `pi-rtk-optimizer` harness dropped from `136 → 130` turns — isolating `thinking-max-codeblocks: 3` as overly aggressive for greenfield planning (subsequently relaxed to `8` on `nemochonk-nano-95b` and `6` on `nemochonk-concise`).*  
 *\*\*Muse's `hard4_sat_cdcl` LLM time dropped `66.0s → 52.9s` (`1.25×` faster), while local Python SAT fuzz execution took `404.5s` vs `345.0s` on Dec 22 (`+59.5s` non-LLM time).*

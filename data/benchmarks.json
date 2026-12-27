@@ -422,6 +422,41 @@
       "prose_t06_drawn": 347.85,
       "warm4": 550.83,
       "pp16k": 14175.57
+    },
+    "coding_128_tests": {
+      "nemochonk_concise": {
+        "passed": 127,
+        "total": 128,
+        "wall_s": 1472.38,
+        "llm_s": 1182.21,
+        "llm_tok_s": 415.9,
+        "output_tokens": 491684,
+        "turns": 422,
+        "tools": 485,
+        "prefix_hit_pct": 98.86
+      },
+      "muse_nvfp4_int8_kv": {
+        "passed": 126,
+        "total": 128,
+        "wall_s": 531.85,
+        "llm_s": 416.31,
+        "llm_tok_s": 429.0,
+        "output_tokens": 178614,
+        "turns": 146,
+        "tools": 179,
+        "prefix_hit_pct": 95.27
+      },
+      "muse_stq350_int8_kv": {
+        "passed": 127,
+        "total": 128,
+        "wall_s": 793.14,
+        "llm_s": 558.51,
+        "llm_tok_s": 361.0,
+        "output_tokens": 201597,
+        "turns": 165,
+        "tools": 201,
+        "prefix_hit_pct": 96.11
+      }
     }
   }
 }
