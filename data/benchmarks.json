@@ -391,5 +391,37 @@
       "prose": 325.9,
       "pp16k_decode": 207.0
     }
+  },
+  "dec27_wave3_cuda132": {
+    "date": "2026-12-27",
+    "commit": "3842a1be1",
+    "cuda_version": "13.2.2 (V13.2.86, PTX 9.2, cuBLAS 13.4.1)",
+    "muse_nvfp4_tok_s": {
+      "conv": 306.29,
+      "conv_t06_drawn": 366.65,
+      "struct": 1951.13,
+      "prose": 236.02,
+      "prose_t06_drawn": 248.53,
+      "warm4": 630.15,
+      "pp16k": 14659.56
+    },
+    "muse_stq350_tok_s": {
+      "conv": 286.35,
+      "struct": 1503.17,
+      "prose": 211.18,
+      "prose_t06_drawn": 222.63,
+      "warm4": 533.06,
+      "pp16k": 9921.20
+    },
+    "nemochonk_tok_s": {
+      "conv": 328.57,
+      "conv_t0": 371.98,
+      "conv_t06_drawn": 370.42,
+      "struct": 1269.20,
+      "prose": 318.82,
+      "prose_t06_drawn": 347.85,
+      "warm4": 550.83,
+      "pp16k": 14175.57
+    }
   }
 }
