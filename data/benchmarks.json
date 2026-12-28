@@ -491,5 +491,62 @@
         "prefix_hit_pct": 98.84
       }
     }
+  },
+  "dec28_wave5_muse": {
+    "date": "2026-12-28",
+    "branch": "exp/dec28-wave5-muse",
+    "commit": "af07d8c05",
+    "landed_prs": [5068, 5024, 5116, 4889],
+    "tests_passed": "15/15",
+    "vram_free_mib": {
+      "muse_stq350": 15421,
+      "muse_nvfp4": 12773
+    },
+    "muse_stq350_tok_s": {
+      "conv": 290.45,
+      "conv_t06_drawn": 303.51,
+      "conv_t06_drawn_auto": 311.18,
+      "struct": 1506.03,
+      "prose": 222.44,
+      "warm4": 585.14,
+      "pp1k": 7463.56,
+      "pp16k": 10141.31
+    },
+    "muse_nvfp4_tok_s": {
+      "conv": 306.10,
+      "conv_t06_drawn": 341.93,
+      "conv_t06_drawn_auto": 350.15,
+      "struct": 1873.16,
+      "prose": 249.47,
+      "warm4": 595.70,
+      "pp1k": 14776.33,
+      "pp16k": 15140.64
+    },
+    "coding_128_tests_4slot_rust_lpt": {
+      "muse_nvfp4": {
+        "passed": 127,
+        "total": 128,
+        "makespan_s": 275.48,
+        "sum_task_elapsed_s": 1053.31,
+        "parallel_efficiency_x": 3.82,
+        "effective_makespan_tok_s": 642.6,
+        "output_tokens": 177030,
+        "turns": 135,
+        "tools": 171,
+        "prefix_hit_pct": 97.36
+      },
+      "muse_stq350": {
+        "passed": 126,
+        "total": 128,
+        "makespan_s": 343.52,
+        "sum_task_elapsed_s": 1323.74,
+        "parallel_efficiency_x": 3.85,
+        "effective_makespan_tok_s": 589.6,
+        "output_tokens": 202542,
+        "turns": 138,
+        "tools": 175,
+        "prefix_hit_pct": 97.07
+      }
+    }
   }
 }
