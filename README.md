@@ -196,8 +196,10 @@ Applied stock-safe Windows 11 scheduling & large-page tweaks via [scripts/apply_
 | **Muse Glimmer 1.5** — Dec 20 Baseline | `126/128` (`98.4%`) | `30.6 min` (`1,833.1 s`) | — | — | — | — | — |
 | **Muse NVFP4 (`nvfp4` KV)** — Dec 22 `5090-sam` | **`128/128`** (`100%`) | `15.2 min` (`913.2 s`) | `9.2 min` (`551.2 s`) | `334.0` | `184,095` | `136` | `95.43%` |
 | **Muse NVFP4 (`int8` KV)** — Dec 26 Full Stack | **`128/128`** (`100%`) | `15.9 min` (`951.6 s`)\*\* | `7.6 min` (`454.9 s`, `1.21×` vs Dec 22) | `368.2` (`+10.2%`) | **`167,483`** (`−9.0%`) | **`130`** | `93.42%` |
-| **Muse NVFP4 (`int8` KV)** — **Dec 27 Wave 3 + CU13.2** | `126/128` (`98.4%`) | **`8.9 min` (`531.9 s`, `3.45×` vs Dec 20!)** | **`6.9 min` (`416.3 s`, `1.32×` vs Dec 22!)** | **`429.0`** (`+28.4%`) | `178,614` (`−3.0%`) | `146` | `95.27%` |
-| **Muse STQ-3.50 (`int8` KV)** — **Dec 27 Wave 3 + CU13.2** | `127/128` (`99.2%`) | **`13.2 min` (`793.1 s`, `1.15×` vs Dec 22 NVFP4!)** | `9.3 min` (`558.5 s`) | **`361.0`** | `201,597` | `165` | **`96.11%`** |
+| **Muse NVFP4 (`int8` KV)** — **Dec 27 Wave 3 + CU13.2** | `126/128` (`98.4%`) | `8.9 min` (`531.9 s`, `3.45×` vs Dec 20) | `6.9 min` (`416.3 s`, `1.32×` vs Dec 22) | `429.0` (`+28.4%`) | `178,614` (`−3.0%`) | `146` | `95.27%` |
+| **Muse NVFP4 (`int8` KV)** — **Dec 28 Wave 5 (4-slot Rust LPT)** | **`127/128`** (`99.2%`) | **`4.6 min` (`275.5 s`, `6.65×` vs Dec 20!)** | `13.9 min` sum / `4` slots (`3.82×` eff.) | **`642.6`** eff. makespan | `177,030` (`−3.8%`) | `135` | **`97.36%`** |
+| **Muse STQ-3.50 (`int8` KV)** — **Dec 27 Wave 3 + CU13.2** | `127/128` (`99.2%`) | `13.2 min` (`793.1 s`, `1.15×` vs Dec 22 NVFP4) | `9.3 min` (`558.5 s`) | `361.0` | `201,597` | `165` | `96.11%` |
+| **Muse STQ-3.50 (`int8` KV)** — **Dec 28 Wave 5 (4-slot Rust LPT)** | `126/128` (`98.4%`) | **`5.7 min` (`343.5 s`, `2.31×` vs Dec 27!)** | `20.2 min` sum / `4` slots (`3.85×` eff.) | **`589.6`** eff. makespan | `202,542` | `138` | **`97.07%`** |
 
 *\*NemoChonk-Concise missed 1 subtle 3-tx SSI test (`test_ssi_read_only_anomaly_3tx_blocked_or_safe` on `hard3`) and jumped from `226 → 574` turns (`+3.4 min` non-LLM tool overhead), while Muse on the identical `pi-lsp-extension` + `pi-rtk-optimizer` harness dropped from `136 → 130` turns — isolating `thinking-max-codeblocks: 3` as overly aggressive for greenfield planning (subsequently relaxed to `8` on `nemochonk-nano-95b` and `6` on `nemochonk-concise`).*  
 *\*\*Muse's `hard4_sat_cdcl` LLM time dropped `66.0s → 52.9s` (`1.25×` faster), while local Python SAT fuzz execution took `404.5s` vs `345.0s` on Dec 22 (`+59.5s` non-LLM time).*
@@ -242,6 +244,12 @@ Stacked 3 clean upstream PRs atop Wave 3 (`3842a1be1`) with portable CUDA `13.2.
 3. `6a95d696d` (`#5179`): Opt-in `mistral5` lossy MoE routing (`route-tail-skip-share: 0.05`, `route-substitution-gap: 0.05`, enabled live on `nemochonk-nano-95b` after passing canary + full 128-test verification):
    - Avoids **`85.1%`** of off-card RAM expert misses (`98.8%` VRAM hit rate), jumping NemoChonk 4-slot `warm4` **`541.5 → 624.0 tok/s` (`+15.2%`)** — matching Muse 30B NVFP4 (`624.4 tok/s`) on a 95B model — and `conv_t06_drawn` to **`382.4 tok/s`**.
    - **Full 128-hidden-test coding verification via 4-slot Rust LPT runner (`basalt-eval --suite full --models nemo --jobs 4`):** **`127 / 128` (`99.22%`, zero accuracy loss)** in **`12.3 min` (`738.8 s`, `4.02×` faster than Dec 20!)** at **`527.0 tok/s`** effective live makespan throughput (`3.88×` parallel efficiency, `98.84%` KV hit).
+
+### Live Production Upgrade: Wave 5 Muse Glimmer PRs (`exp/dec28-wave5-muse` @ `af07d8c05`, 15/15 Tests PASS)
+
+Stacked 4 clean upstream `museglimmer` PRs (`#5068` packed short STQ reads, `#5024` faster NVFP4 `int8` prefill, `#5116` FP16 global prompt attention, `#4889` adaptive `--tree-nodes auto`) atop Wave 4 (`6a95d696d`) at stock **575.00 W**:
+- **Muse STQ-3.50 (`int8` KV, `spec 16`):** `warm4` jumped **`524.3 → 585.1 tok/s` (`+11.6%`)**, `pp16k` broke 10K (**`10,141 tok/s`, `+3.3%`**), `prose +5.5%`, `conv` **`303.5`** (`311.2` w/ `auto`), **`15,421 MiB`** free VRAM (`+161 MiB`). Full 4-slot Rust 128-test suite: **`126/128` in `5.7 min` (`343.5 s`) at `589.6 tok/s`** effective (`3.85×` parallel efficiency, `97.1%` KV hit).
+- **Muse NVFP4 (`int8` KV, `spec 16`):** `pp16k` broke 15K with sub-1s TTFT (**`15,141 tok/s`, `+4.1%`, `998 ms`**), `prose +5.8%`, `conv` **`341.9`** (`350.2` w/ `auto`), **`12,773 MiB`** free VRAM (`+158 MiB`). Full 4-slot Rust 128-test suite: **`127/128` (`99.2%`) in `4.6 min` (`275.5 s`, `6.65×` vs Dec 20!) at `642.6 tok/s`** effective (`3.82×` parallel efficiency, `97.4%` KV hit).
 
 ---
 
