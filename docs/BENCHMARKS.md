@@ -35,13 +35,16 @@ uv run --with matplotlib scripts/generate_charts.py
 | **NemoChonk 95B** (`fp8` KV, `spec 4`) | Dec 20 `main` | `201` | `420` | `201` | `235` | `16,299` | — |
 | | Dec 26 `61b1c47b6` + Win11 | `319` | `1,336` | `328` | `512` | `18,903` *(64K)* | `1,404 MiB` |
 | | Dec 27 Wave 3 + CU 13.2 | `372` | `1,269` | `348` | `551` | `14,176` | `1,518 MiB` |
-| | **Dec 28 Wave 4 + `#5179` (`0.05/0.05`)** | **`382`** | **`1,352`** | `325` | **`624`** | `15,186` | `1,527 MiB` |
+| | Dec 28 Wave 4 + `#5179` (`0.05/0.05`) | **`382`** | `1,352` | `325` | `624` | `15,186` | `1,527 MiB` |
+| | **Dec 29 `v0.12.0` `live-5090` (`23de2d6f0a`)** | `365` | **`1,362`** | `325` | **`642`** (`99.4%` VRAM) | **`15,457`** (`18.0s` load) | `1,627 MiB` |
 | **Muse NVFP4** (`int8` KV, `spec 16`) | Dec 20 `main` | `285` | `1,013` | `196` | `471` | — | — |
 | | Dec 27 Wave 3 + CU 13.2 | `367` | **`1,951`** | `247` | **`630`** | `14,660` | `12,447 MiB` |
-| | **Dec 28 Wave 5 (`af07d8c05`)** | `350` *(auto)* | `1,873` | **`249`** | `596` | **`15,141`** (`998 ms`) | **`12,773 MiB`** |
+| | Dec 28 Wave 5 (`af07d8c05`) | `350` *(auto)* | `1,873` | **`249`** | `596` | `15,141` (`998 ms`) | `12,773 MiB` |
+| | **Dec 29 `v0.12.0` `live-5090` (`23de2d6f0a`)** | `311` | `1,920` | `247` | `618` | **`15,644`** (`3.8s` load) | **`12,773 MiB`** |
 | **Muse STQ-3.50** (`int8` KV, `spec 16`) | Dec 26 Stock | `285` | `1,053` | `213` | `496` | `6,832` | `14,994 MiB` |
 | | Dec 27 Wave 3 + CU 13.2 | `286` | `1,503` | `223` | `533` | `9,921` | `15,031 MiB` |
-| | **Dec 28 Wave 5 (`af07d8c05`)** | **`311`** *(auto)* | **`1,506`** | `222` | **`585`** | **`10,141`** | **`15,421 MiB`** |
+| | Dec 28 Wave 5 (`af07d8c05`) | `311` *(auto)* | **`1,506`** | `222` | **`585`** | `10,141` | `15,421 MiB` |
+| | **Dec 29 `v0.12.0` `live-5090` (`23de2d6f0a`)** | **`320`** *(drawn)* | `1,503` | `222` | `580` | **`10,189`** | **`15,421 MiB`** |
 | **Qwen4-35B-A3B** (`nvfp4` KV, `spec 8`) | Dec 26 `main` (`ede07d306`) | **`731`** | **`1,472`** | `535` | **`1,425`** | **`39,895`** | — |
 
 ---
@@ -58,6 +61,10 @@ uv run --with matplotlib scripts/generate_charts.py
   - **NemoChonk 95B:** **`8 / 8` (`100%`)** in `25.0 min` wall (`292.5 tok/s`, `98.3%` KV hit).
   - **Muse NVFP4 (solo):** `7 / 8` (`87.5%`) in `9.9 min` wall (`2.52×` faster); missed 6 edge cases on `ansible_mount_facts` (`42/48`).
   - **Muse KLD → accuracy ladder on `ansible_mount_facts` (48 tests):** `NVFP4 + nvfp4 KV` `42/48` → `NVFP4 + int8 KV` **`44/48`** → `STQ-3.50 + int8 KV` **`46/48`** → **4-slot Best-of-4 on `STQ-3.50`** **`48/48` RESOLVED in `5.0 min` (`492.6 tok/s` agg — `1.41×` faster than 1× NemoChonk 95B)**.
+- **Harder Systems Suite `bench_harder_v2` (Dec 29 · 8 hard systems/compiler/concurrency tasks, 105 hidden tests, `v0.12.0` 4-slot Rust LPT):**
+  - **Muse STQ-3.50 (`int8` KV):** **`105 / 105` (`100.0%`)** in **`8.4 min`** (`503.3 s`, `536.6 tok/s`, `270K` tokens, `189` turns, `98.87%` KV hit) — `2.12×` faster and `3.34×` fewer turns than NemoChonk.
+  - **NemoChonk-Concise (`#5179` `0.05/0.05`):** **`103 / 105` (`98.1%`)** in **`17.7 min`** (`1,064.9 s`, `558.2 tok/s`, `594K` tokens, `631` turns, `99.48%` KV hit; missed 1 test on Hindley-Milner inference and 1 on Raft log compaction).
+  - *Takeaway:* Even hard greenfield specs saturate at `98–100%`, confirming that real multi-file open-source repositories (AOOSTAR RLVR factory) are the right unsaturated frontier.
 - **Zero-Memorization Late-2026 Raw GitHub PRs (10 PRs merged Dec 4–22, 2026, raw issues only):**
   - **NemoChonk 95B:** `2 / 10` (`2 / 8` non-signature-coupled: resolved `nats-server#9008` & `cli/cli#15407`).
   - **Muse NVFP4:** `1 / 10` (`1 / 8` clean: resolved `nats-server#9008` in `117s`, `4.19×` faster; `0/4` Best-of-4 on `cli#15407`, confirming the 30B → 95B escalation boundary).

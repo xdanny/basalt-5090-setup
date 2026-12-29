@@ -44,9 +44,13 @@ uv run scripts/sync_stack.py --replay /path/to/basalt --base v0.12.0
 | `MERGED`, in base & divergent | Preserve local additions (split into a small custom commit) and review |
 | `CLOSED` without merge | Decide to retire or move to `[[custom_patches]]` |
 
-### `v0.12.0` Migration Sequence
-1. Tag current live production `exp/dec28-wave5-muse` (`af07d8c05`) as `5090-2026-12-28-wave5`.
-2. Run `sync_stack.py --replay` against `v0.12.0` (`09a63c289`), resolving conflicts in `#5179`, `#4889`, `#4164`, `mtp-sam-bridge`, and `kv-tail-64k` (and regenerating `data/flags.toml` outputs via `tools/flags/gen.py`).
-3. Split local glue hunks from the 7 tracked upstream PRs into clean custom commits so upstream PRs become 100% auto-droppable.
-4. Run Windows SM120 Release build (`scripts/rebuild_basalt.ps1`), targeted CTest + parity, 4-slot smoke, and our Rust `basalt-eval` canary.
-5. Promote to `live-5090`, tag `5090-2026-12-29`, and prune the 8 retired `perf/*` and `exp/*` branches.
+### `v0.12.0` Migration Status (Completed Dec 29)
+- **Live branch:** `xdanny/basalt` `live-5090` @ **`23de2d6f0a`** (based cleanly on upstream `v0.12.0` `09a63c289`, `#5204` dropped, 20 retained commits + tiny MSVC `NOMINMAX` fix `23de2d6f0`).
+- **Immutable tags:** `5090-2026-12-29-v0120` (live) and `5090-2026-12-28-wave5` (Wave 5 rollback).
+- **Branch cleanup:** All 8 retired `perf/*` and `exp/*` remote branches were pruned; only `main` and `live-5090` remain.
+- **Verification gate:** Built Release with portable CUDA 13.2.2 + Ninja (`sm_120`), **`14/14` targeted parity/unit tests PASS**, `tools/flags/gen.py --check` PASS, live 4-slot benchmarks beat Wave 5 (`NemoChonk 642.4 tok/s warm4`, `Muse NVFP4 15,644 PP16K / 3.81s load`).
+
+### Next Rebase Sequence (When `v0.13.0` Ships)
+1. Run `uv run scripts/sync_stack.py --check` to see which of the 7 tracked upstream PRs merged.
+2. Run `uv run scripts/sync_stack.py --replay /path/to/basalt --base <new-tag>` in a fresh disposable worktree.
+3. Build with `scripts/rebuild_basalt.ps1`, run targeted CTest + parity + Rust `basalt-eval` canary, tag the new build, and promote to `live-5090`.
