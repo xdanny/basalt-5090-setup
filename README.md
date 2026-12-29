@@ -21,6 +21,21 @@ Run **NemoChonk 95B**, **Muse Glimmer 1.5 30B (NVFP4 & STQ-3.50)**, and **Qwen4-
 
 ---
 
+## What Makes This Setup Fast (`live-5090` Built-In Stack)
+
+Every one of these is either **ON by default** in [`xdanny/basalt`](https://github.com/xdanny/basalt) (`live-5090`) or enabled with a single script/flag in [`docs/SETUP.md`](docs/SETUP.md):
+
+| Optimization | Default | What It Actually Does |
+|---|---|---|
+| **Accepted-row expert learning** | **ON** | Keeps the hottest `~262/512` NemoChonk experts pinned in 32 GiB VRAM (`92–97%` VRAM hit rate before `#5179`). |
+| **Cold-RAM `IQ3_XXS` mirror** (`BASALT_COLD_IQ3=1`) | **ON** *(96 GB RAM)* | Quantizes NemoChonk's 14,336 cold-RAM `up` matrices on the 5090 at startup (`~4.5 s`, `16.1 GiB` RAM, auto-disabled if `<8 GiB` free). Cuts cold-miss bytes `−27.9%` (`+33%` faster CPU misses) while VRAM, UVA, and sparse `down` stay **100% MXFP4**. |
+| **PCIe 5.0 SM-UVA spillover** (`BASALT_UVA_PCT=28`) | **ON** | Streams `28%` of cold MoE misses over PCIe 5.0 straight into 24 GPU CTAs (`90.1 GB/s` combined CPU+GPU read). |
+| **PR `#5179` lossy MoE routing** (`0.05/0.05`) | Opt-in JSON | Drops/swaps tiny cold misses (`−85.1%` RAM misses, **`99.4%` VRAM hit rate**, **`642 tok/s`** 4-slot NemoChonk). |
+| **`0 ms`-swap `nemochonk-concise` LoRA** | 1-cmd script | [`scripts/prepare_concise_lora.py`](scripts/prepare_concise_lora.py) filters `rdsm`'s LoRA to 5 `shared_w2` layers (`2.29 MB` BF16, `scale: 0.85`, `−41%` thinking tokens). |
+| **Muse STQ 170-SM Split-K + FP4 prefill** | **ON** | `98.8%` GDDR7 bandwidth on decode + `+35%` faster STQ prompt prefill (`10.2K` PP16K). |
+
+---
+
 ## Quick Start (Full Walkthrough in [`docs/SETUP.md`](docs/SETUP.md))
 
 Pick one of two paths on Windows 11 + RTX 5090 (Ryzen 7 9850X3D · 96 GB DDR5-6400 · NVIDIA `621.47`):
