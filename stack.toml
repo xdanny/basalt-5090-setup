@@ -1,0 +1,176 @@
+# Declarative Basalt RTX 5090 patch-stack manifest.
+# Replay in ascending `order` across [[custom_patches]] and [[upstream_prs]].
+# Each `sha` pins a reviewed commit in xdanny/basalt (never a moving PR head).
+schema = 1
+upstream = "jesdga95/basalt"
+upstream_ref = "v0.12.0"
+upstream_sha = "09a63c28966a905ba28752d74fd99a7ce970c961"
+fork = "xdanny/basalt"
+source_ref = "refs/heads/exp/dec28-wave5-muse"
+source_tip = "af07d8c058b7fb2a6e32dff0399cafde8d356747"
+source_base = "ede07d30691967dfd8570c2508ec601e1385e333"
+live_branch = "live-5090"
+auto_drop = "merged_in_base_and_equivalent"
+required_ancestors = ["c73c7bd7aa93d4c0f9949ff2389cd8bdbe356372"] # #5204 replaces pick 16
+release_gates = ["windows-sm120", "ctest", "four-slot-smoke", "abba", "paired-quality", "eval-128"]
+
+[[custom_patches]]
+order = 1
+name = "kv-tail-64k"
+sha = "570d221e0423cb085fc4c66c074b8447b454d102"
+owner = "xdanny"
+gate = "Four slots at 65536, 65537 and 1M positions, then reclaim borrowed pages."
+
+[[custom_patches]]
+order = 2
+name = "sam-json-96k"
+sha = "fcdcd0340c45010a796e27395791ee8fcc19b4b0"
+owner = "xdanny"
+gate = "Check escaped JSON across the 96 KiB cutoff and lone-slot Mistral lookup."
+
+[[upstream_prs]]
+order = 3
+name = "muse-wide-lookup"
+sha = "61b1c47b6722ad54c0fb8702735c053c88057cbc"
+owner = "xdanny"
+gate = "Replay two slots while a third holds wide logits. Reject stale reads."
+number = 4164
+observed_head = "4a4bae8d5357227b78a271fd68afe2e1d7815b72"
+review_if_different = "Preserve batch_stage blog_gen invalidation and three-slot replay coverage."
+
+[[custom_patches]]
+order = 4
+name = "stq-wide-lookup"
+sha = "6222db05cf8ddaca93bdb977c9815a01ccbbdcdd"
+owner = "xdanny"
+gate = "Check lone 64-row STQ lookup, multi-slot fallback and 3328-row strips."
+
+[[custom_patches]]
+order = 5
+name = "accepted-row-learning"
+sha = "02f3992427f121c4d73dc9ca4bfefd5c53a2aed8"
+owner = "xdanny"
+gate = "Count duplicate accepted experts and exclude rejected rows with routing off and on."
+
+[[custom_patches]]
+order = 6
+name = "mtp-sam-bridge"
+sha = "86b6ae19ab61b32966c89c9562b4cf38ef6a7353"
+owner = "xdanny"
+gate = "Check two- and three-token tails and preserve upstream causal sampling guards."
+
+[[custom_patches]]
+order = 7
+name = "mtp-sampling"
+sha = "346517f511c89f32375fbe4d2cff3518ccd6725d"
+owner = "xdanny"
+gate = "Check sampled acceptance and rejection against target probabilities at T > 0."
+
+[[custom_patches]]
+order = 8
+name = "pcie5-sm-uva"
+sha = "9da2a2e9e421459bd070c29ddade4fbde8e01095"
+owner = "xdanny"
+gate = "Compare mixed CPU/UVA misses with the CPU reference during graph replay."
+
+[[custom_patches]]
+order = 9
+name = "stq-split-k"
+sha = "8547652acfea807001f31873e00507669a70cd00"
+owner = "xdanny"
+gate = "Compare STQ outputs for 1 through 64 rows against unsplit projections."
+
+[[custom_patches]]
+order = 10
+name = "svip-l3"
+sha = "b92c9ade910a51d8ea33e3ce01284b117f929418"
+owner = "xdanny"
+gate = "Check dynamic K through 6 and the single-group CPU path."
+
+[[custom_patches]]
+order = 11
+name = "gpu-tree-verify"
+sha = "292bc514bc37186c2850d193e3ae10bca1788a58"
+owner = "xdanny"
+gate = "Compare sampled tree verification with the reference, including chains."
+
+[[custom_patches]]
+order = 12
+name = "stq-fp4-prefill"
+sha = "59f82bf7227d1620933355eae4cafd58f84197e6"
+owner = "xdanny"
+gate = "Measure paired quality and 16k prefill with FP4 enabled and disabled."
+
+[[custom_patches]]
+order = 13
+name = "muse-draft-graphs"
+sha = "5eeb18d79e2be7374303c7c2f8ec4018483c60c0"
+owner = "xdanny"
+gate = "Compare direct and captured multi-slot draft_batch and draft_commit."
+
+[[custom_patches]]
+order = 14
+name = "cold-iq3"
+sha = "3842a1be1d8c0385d864427c34a037c3fa5426b7"
+owner = "xdanny"
+gate = "Measure paired quality, host RAM and cold misses with IQ3 on and off."
+
+[[upstream_prs]]
+order = 15
+name = "stq-w16"
+sha = "ec4077e2c24425a2fb9f9cfec9369b9014009924"
+owner = "xdanny"
+gate = "Check compact loads on Split-K and FP4 prefill, including widths 58 and 62."
+number = 5185
+observed_head = "0afbe4ce18f66347db70e05d372b00f8f7977370"
+review_if_different = "Keep stq_prompt_nvfp4.cu load_ldg calls and dispatch cases 58 and 62."
+
+[[upstream_prs]]
+order = 17
+name = "lossy-routing"
+sha = "6a95d696d046da2452d3800fe751f72c76dd59f8"
+owner = "xdanny"
+gate = "Run routing off and at both 0.05 settings, with paired quality and four-slot evaluation."
+number = 5179
+observed_head = "c59e87360810cd037b58f3b39c6775ce8cb88573"
+review_if_different = "Review weighted expert learning, regenerate flags and avoid carrying garbled documentation."
+
+[[upstream_prs]]
+order = 18
+name = "packed-stq"
+sha = "7a89c07bea22260dc3200d8ec4e7fe1ee26a4c7f"
+owner = "xdanny"
+gate = "Run short STQ parity across prompt length boundaries."
+number = 5068
+observed_head = "e7201f79c63ad6b6c848ab479ad50fbf9362f6cc"
+review_if_different = "Check the fork's MXFP8 path against the PR's separate TMA implementation and tests."
+
+[[upstream_prs]]
+order = 19
+name = "nvfp4-int8-prefill"
+sha = "483b06c11877e978ea31f4d05ddfb4494715ac6d"
+owner = "xdanny"
+gate = "Check int8 tail rows, double buffering and quantization."
+number = 5024
+observed_head = "ff1846eba2beddd2ab112528634b41f5251bda68"
+review_if_different = "Resolve attention parity test differences and include applicable upstream TMA tests."
+
+[[upstream_prs]]
+order = 20
+name = "global-fp16-attn"
+sha = "f991f15831904de1832684822147f406ae3b7461"
+owner = "xdanny"
+gate = "Check global and sliding-window attention separately with paired quality."
+number = 5116
+observed_head = "a817086bc7dddd062ca97e6a5749cb9430a102a6"
+review_if_different = "Verify the global-only window == 0 guard on the combined prefill path."
+
+[[upstream_prs]]
+order = 21
+name = "adaptive-tree"
+sha = "af07d8c058b7fb2a6e32dff0399cafde8d356747"
+owner = "xdanny"
+gate = "Exercise auto and fixed trees around 32 and 64 nodes with GPU sampling."
+number = 4889
+observed_head = "38548bcb0fa21c2d4e8485e8178ec01450342a5b"
+review_if_different = "Preserve 64-entry sampled output and shared child arrays and the T <= 64 guard."
