@@ -91,19 +91,39 @@ You should see your RTX 5090 (`sm_120`), cuBLAS `13.4+` (or `13.1+` on stock), a
 
 *(Leave these two lines out if you are using stock upstream `v0.12.0`.)*
 
-4. **(Optional) `0 ms`-swap `nemochonk-concise` LoRA:** Place the filtered `2.2 MB` BF16 concise-think LoRA folder at `E:\Basalt\adapters\nemochonk-concise-think-lora-filtered`. Basalt mounts it directly onto `nemochonk-nano-95b` in memory (`0 ms` swap, `−41%` thinking tokens). If you don't have the adapter yet, remove the `nemochonk-concise` block from the JSON.
-
-**Checkpoint:** Validate the config before starting the server:
+4. **Build the `0 ms`-swap `nemochonk-concise` LoRA (`−41%` thinking tokens):**
+   Basalt's Mistral5 runtime LoRA loader (`#4231`) mounts adapters on shared FFN weights (`shared_w2`) without touching individual routed experts. Run our helper script to download [`rdsm/NemoChonk-Nano-95B-A7B-Preview-concise-think-lora`](https://huggingface.co/rdsm/NemoChonk-Nano-95B-A7B-Preview-concise-think-lora) (`@adaf3e59`) and filter it down to the 5 supported MoE layers (`32, 33, 34, 36, 37` = 10 BF16 tensors, **`2.29 MB`**):
 
 ```powershell
-E:\Basalt\bin\basalt.exe config check --config E:\Basalt\basalt_config_multi.json
+uv run scripts/prepare_concise_lora.py --out E:\Basalt\adapters\nemochonk-concise-think-lora-filtered
+```
+
+   In `basalt_config_multi.json`, `nemochonk-concise` mounts that folder at `"scale": 0.85` with `"thinking-max-codeblocks": 6` directly onto `nemochonk-nano-95b` in memory (`0 ms` swap, zero reload). If you skip the adapter, remove the `nemochonk-concise` block from your JSON.
+
+**Checkpoint:** Validate the config before starting the server (note: `config check` takes the path positionally, without `--config`):
+
+```powershell
+E:\Basalt\bin\basalt.exe config check E:\Basalt\basalt_config_multi.json
 ```
 
 It must exit `0` with no unknown keys.
 
 ---
 
-## Step 4: Start the Server and Expose Over Tailscale
+## Step 4: Tuning Knobs on `live-5090` (Cold-RAM `IQ3`, SM-UVA, STQ FP4, `#5179`)
+
+If you built **Path B (`live-5090`)**, our RTX 5090 kernel optimizations are **ON by default** with safe automatic guards. You do not need to set any environment variables to get them, and you can toggle any of them individually:
+
+| Knob (Env Var or JSON) | Default | What It Does | RAM / VRAM Cost & Safety Guard |
+|---|---|---|---|
+| **`BASALT_COLD_IQ3`** | **`1` (ON)** | **HOBBIT Cold-RAM `IQ3_XXS` Mirror:** Quantizes NemoChonk's 14,336 cold-RAM `up` matrices on the RTX 5090 in `~4.5 s` at startup (`−27.9%` bytes, CPU expert bandwidth **`+33%`**: `56.3 → 74.9 GB/s`). Keeps VRAM experts, SM-UVA spillover, and sparse `down` **100% bit-exact MXFP4**. | Uses `16.08 GiB` host RAM; auto-disables if `<8 GiB` free RAM remains (`GlobalMemoryStatusEx`). Set `BASALT_COLD_IQ3=0` on 64 GB machines or for pure MXFP4. |
+| **`BASALT_UVA_PCT`** | **`28`** *(when IQ3 on)* / `38` *(off)* | **PCIe 5.0 SM-UVA Spillover:** Streams that share of off-card MoE misses over PCIe 5.0 directly into 24 GPU CTAs (`90.1 GB/s` combined CPU+GPU host read). | `0.8 MiB` scratch. Set `BASALT_UVA_PCT=0` for CPU-only misses. |
+| **`BASALT_STQ_PROMPT_FP4`** | **`1` (ON)** | **Muse STQ Tensor Core Prefill:** Runs Muse STQ-3.50 prompt prefill via Hadamard-rotated NVFP4 (`+35%` PP16K: `7.3K → 10.2K tok/s`), keeping 100% of decode exact STQ-3.50. | Zero extra VRAM. Set `BASALT_STQ_PROMPT_FP4=0` for pure MXFP8 prefill. |
+| **`route-tail-skip-share: 0.05` + `route-substitution-gap: 0.05`** *(JSON)* | **OFF** *(opt-in)* | **PR `#5179` Lossy MoE Routing:** Drops/swaps tiny cold-RAM expert misses (`85.1%` fewer RAM misses, **`99.4%`** VRAM hit rate, **`642 tok/s`** 4-slot NemoChonk, `127/128` coding). | Zero extra memory. Leave OFF when collecting strict exact-policy RL rollouts. |
+
+---
+
+## Step 5: Start the Server and Expose Over Tailscale
 
 Start Basalt locally on `127.0.0.1:8080`:
 
@@ -127,7 +147,7 @@ tailscale serve --bg --https=8443 http://127.0.0.1:8080
 
 ---
 
-## Step 5: Connect Your Mac or Linux `pi` Client
+## Step 6: Connect Your Mac or Linux `pi` Client
 
 1. Copy [`configs/pi-models.template.json`](../configs/pi-models.template.json) to `~/.pi/agent/models.json` and replace `your-windows-host.tailnet.ts.net` with your Windows machine's Tailscale MagicDNS name.
    - Pre-configured with **phase-split sampling**: `temperature: 0.0` for code/tool calls and `thinking_temperature: 0.6–0.7` for reasoning.

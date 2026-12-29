@@ -28,7 +28,7 @@ Pick one of two paths on Windows 11 + RTX 5090 (Ryzen 7 9850X3D · 96 GB DDR5-64
 - **Fastest (~10 min, no compiling):** Use prebuilt upstream [`jesdga95/basalt`](https://github.com/jesdga95/basalt/releases) `v0.12.0+` binaries + our Windows tweaks & config templates.
 - **Full 5090 Fork (~20 min, builds from source):** Clone [`xdanny/basalt`](https://github.com/xdanny/basalt) (`live-5090`, based on `v0.12.0`) for our RTX 5090 kernel stack (PCIe 5.0 SM-UVA, STQ Split-K, HOBBIT cold IQ3, `#5179` lossy routing).
 
-### The 4 Commands That Matter
+### The 5 Commands That Matter
 
 ```powershell
 # 1. Windows 11 OS & 2 MB large-page tweaks (Admin PowerShell, then reboot once)
@@ -37,11 +37,15 @@ Pick one of two paths on Windows 11 + RTX 5090 (Ryzen 7 9850X3D · 96 GB DDR5-64
 # 2. (Fork path only) Build live-5090 with portable CUDA 13.2.2 in VS 2022 x64 Native Tools prompt
 .\scripts\rebuild_basalt.ps1 -RepoDir E:\Basalt\basalt -CudaPath E:\Basalt\cuda-13.2
 
-# 3. Validate your copy of configs/basalt_config_multi.template.json and start Basalt
-E:\Basalt\bin\basalt.exe config check --config E:\Basalt\basalt_config_multi.json
+# 3. Build the 0 ms-swap nemochonk-concise LoRA (2.29 MB filtered BF16 from rdsm)
+uv run scripts/prepare_concise_lora.py --out E:\Basalt\adapters\nemochonk-concise-think-lora-filtered
+
+# 4. Validate your copy of configs/basalt_config_multi.template.json and start Basalt
+#    (On live-5090, HOBBIT cold-RAM IQ3_XXS, PCIe 5.0 SM-UVA, and STQ FP4 prefill are ON by default)
+E:\Basalt\bin\basalt.exe config check E:\Basalt\basalt_config_multi.json
 E:\Basalt\bin\basalt.exe serve --config E:\Basalt\basalt_config_multi.json
 
-# 4. Expose privately to your Mac/Linux client over Tailscale (keeps :443 free)
+# 5. Expose privately to your Mac/Linux client over Tailscale (keeps :443 free)
 tailscale serve --bg --https=8443 http://127.0.0.1:8080
 ```
 
