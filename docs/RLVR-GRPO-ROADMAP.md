@@ -1,55 +1,79 @@
-# RLVR Trace Generation & Off-Policy GRPO Roadmap (`W2-E` LoRA)
+# Long-Term RSI Architecture: 3-Host RLVR + Off-Policy GRPO (`W2-E` LoRA)
 
-How we take our `0 ms`-swap NemoChonk LoRA past supervised fine-tuning: **use the local RTX 5090 as a free verifiable rollout engine (`527–624 tok/s`), and Google Colab G4 (96 GB Blackwell) as the policy learner.**
-
----
-
-## 1. Adapter Architecture (`W2-E`, `4.02 MiB` BF16)
-
-Instead of training a brand-new adapter format, we update the verified **`W2-E`** PEFT adapter in place (`xdanny/basalt-nemochonk-lora` — 40 target matrices across layers `29–39`, rsLoRA, zero dropout, frozen base & frozen MTP head):
-
-| Target Module | Basalt Layers | Matrices | Rank / α |
-|---|---|---:|---|
-| Routed latent `up` / `down` | 32–34, 36–37 | 10 | `16/8` (up), `8/8` (down) |
-| Shared FFN `w1` / `w2` | 32–34, 36–37 | 10 | `8/8` |
-| GDP output | 29–31, 33–35, 37–39 | 9 | `8/8` |
-| SDSA `Q/K/V/O` | 32, 36 | 8 | `8/8` (`K α=4`) |
-| Dense FFN | 38 `w1/w2`, 39 `w2` | 3 | `8/6` (`39 α=4`) |
-
-- **Basalt `v0.12.0` compatibility:** Every `W2-E` target is supported natively by Basalt `#4231` on a single RTX 5090 (`0 ms` swap). For Muse STQ-3.50, `v0.12.0` also merged `#4533`/`#4947` for standalone runtime LoRAs.
-- **Hard MTP constraint:** At Stage-1 Step 440, `val_loss = 0.49804` and `h_last_cos = 0.95487` — leaving only **`0.00487`** headroom above our **`0.950`** floor for keeping NemoChonk's 3-step MTP speculative decoding fast.
+How we turn this rig into a **non-overfitting Recursive Self-Improvement (RSI) loop** for `NemoChonk-Nano-95B` (`W2-E` `4.02 MiB` BF16 LoRA) — never training on our eval benchmarks, scaling to `1,000–5,000+` verifiable coding environments, and preserving `h_last_cos >= 0.950` MTP speculative decoding speed.
 
 ---
 
-## 2. Two-Step RL Graduation Path
+## 1. Core RSI Insight: Never Train on Eval Benchmarks
 
-### Step A — Iterative Execution-Verified DPO (Zero Basalt C++ Edits Required)
-1. Harvest **`G = 4` independent rollouts per prompt** (`128` distinct short-to-medium coding tasks fitting `<= 4,096` rendered tokens initially, targeting 20–80% pass rates) on the local RTX 5090 via our 4-slot Rust collector (`basalt-eval --collect-rlvr`).
-2. Grade every trajectory deterministically with trusted hidden tests (`pytest` / `go test` / `cargo test`).
-3. Score each rollout with a **pass-gated efficiency reward** (shorter failures get zero efficiency bonus; efficiency saturates at the task-family median `L_0, B_0` to prevent brevity collapse):
+Collecting RLVR traces on 8–12 benchmark tasks causes immediate repository/verifier memorization and gradient starvation. Frontier 2025–2026 coding RLVR results (**SWE-Growth** Dec 2026 `arXiv:2611.23876`, **SWE-smith** `arXiv:2504.21798`, **R2E-Gym**, **Cross-Benchmark Transfer** `arXiv:2610.00890`, **SPROUT** `arXiv:2610.14405`, **DAPO** `arXiv:2503.14476`, **Dr. GRPO** `arXiv:2503.20783`, and Thinking Machines' *LoRA Without Regret*) establish four rules we enforce:
 
-$$E_i = 0.75\min(1, L_0 / L_i) + 0.25\min(1, B_0 / \max(1, B_i))$$
-$$R_i = 0.9\,p_i + 0.1\,\mathbf{1}[p_i = 1]\,E_i$$
-
-4. Build preference pairs (passing winner vs. failing loser, plus capped winner-vs-winner efficiency pairs when savings exceed 20%) and run smoothed DPO on Colab G4 (`β = 0.1`, `LR = 1e-6`, frozen previous generation as reference).
-
-### Step B — Clipped Off-Policy GRPO (Once Exact Behavior Logprobs Are Captured)
-- **Why not jump straight to GRPO:** Basalt reports **raw pre-temperature logprobs** and strips some framing tokens in `serve/api/logprobs.py`. For true off-policy GRPO at `T = 0.7`, we first add exact post-sampler selected-token logprob capture inside Basalt (or calibrate at `T = 1.0`, `top_k = 0`, `top_p = 1`).
-- **Off-policy stabilization (5090 MXFP4 rollouts → Colab BF16/QLoRA learner):** Separate quantization mismatch $w_t = \min(2, \exp(\log \pi_k - \log \mu))$ from policy staleness $r_t = \exp(\log \pi_\theta - \log \pi_k)$ with leave-one-out group advantages $A_i = R_i - \frac{1}{G-1}\sum_{j \ne i} R_j$ and tight clipping `[0.9, 1.1]`. Keep `#5179` lossy routing **OFF** during RL rollouts, then evaluate it separately afterward.
-- **Explicit MTP & KL protection (both DPO & GRPO):**
-  $$\mathcal{L} = -J + 0.04\,\overline{D_{\text{KL}}(\pi_{\text{base}} \Vert \pi_\theta)} + 0.08\,\overline{(1 - c_t)} + 5\,\overline{[0.955 - c_t]_+^2}$$
+1. **Strict Train / Eval Contamination Firewall:**
+   - **Sealed Eval Vault (NEVER touched by training):** `128-test`, `bench_harder_v2` (8 tasks / 105 hidden tests), `SWE-bench Pro`, and a rolling **fresh monthly GitHub PR holdout** (merged in the last 30 days).
+   - **Our Rust collector (`basalt-eval --collect-rlvr`) refuses to run on eval suites by default** (requires a disjoint training manifest from AOOSTAR).
+2. **Continuously Replenished Task Portfolio (Not One Static Dataset):**
+   - **`40%`** fresh real-world repo tasks (**SWE-smith** ~50K MIT, **R2E-Gym** 8.1K Apache-2.0, **Multi-SWE-RL-Verified** 4.7K Go/Rust/TS, **DeepCoder-Preview** 24K MIT).
+   - **`30%`** procedural bug mutations near the solver's frontier (`c/G` = **1–3 passes out of 4**, filtering on solved fraction rather than `pass@4`).
+   - **`15%`** previously all-fail tasks unlocked via teacher demonstrations.
+   - **`15%`** retention & diverse replay mix.
+   - Freeze the proposer initially (procedural mutations + separate teacher); never let the solver control its own reward function.
+3. **Pass-Gated Verifiable Reward (No Brevity Hacking or Test Tampering):**
+   - Run grading in an isolated, read-only test mount after the solver exits.
+   - Efficiency bonus ONLY applies when `100%` of hidden tests pass and saturates at per-family baseline medians `L_0, B_0`:
+     $$E_i = 0.75\min(1, L_0 / L_i) + 0.25\min(1, B_0 / \max(1, B_i)), \quad R_i = 0.9\,p_i + 0.1\,\mathbf{1}[p_i = 1]\,E_i$$
+4. **Equal-Compute Control:** Always compare adaptive RSI task generation against a static task reservoir at equal compute — only claim recursive improvement if adaptive beats static across successive generations.
 
 ---
 
-## 3. Phased Timeline & Compute Budget
+## 2. Three-Host Hardware Topology
 
-| Stage | Work | Est. Compute | Go / No-Go Gate |
-|---|---|---:|---|
-| **Stage 1 · SFT** *(finishing now)* | 8,084 examples, 506 steps (`W2-E`) | 3.7–4.2 h A100 | `val_loss <= 0.50`, `h_last_cos >= 0.950` |
-| **Stage 2 · DPO** *(next)* | 1,182 pairs, 148 steps w/ MTP cosine penalty | 1.5–2.0 h A100 | Pref win-rate up, `h_last_cos >= 0.950`, live MTP within 3% |
-| **Stage 3 · 5090 RLVR Harvest** | 128 prompts × `G=4` via Rust `basalt-eval --collect-rlvr` | 0.6–1.2 h RTX 5090 | `>= 40` mixed-success groups, exact trace replay |
-| **Stage 4a · Verified DPO** | 40–128 execution-verified pairs | 0.25–0.75 h Colab G4 | Beat Stage 2 on disjoint dev tasks |
-| **Stage 4b · Clipped GRPO Pilot** | 512 trajectories, `<= 32` updates, 2 policy gens | 1.5–3.0 h Colab G4 | Raw ESS/N `>= 0.80`, `w>2` fraction `<= 2%`, `h_last_cos >= 0.950` |
-| **Stage 5 · Blind Promotion Gate** | Existing 128-test + SWE-bench Pro + **100 unseen harder tasks** | 1.3–2.0 h RTX 5090 | Match existing suites + **`>= +3 pp`** unseen pass rate (or `>= 10%` faster wall at non-inferior quality) |
+| Host | Hardware | Single Responsibility |
+|---|---|---|
+| **AOOSTAR (`xdlink`)** | 16 CPUs · 30 GiB RAM · 224 GiB free · rootless Podman | **24/7 Verifiable Task Factory & Firewall** — mines/synthesizes repo-disjoint tasks, grades patches in isolated containers, tracks dataset lineage & contamination checks |
+| **Windows RTX 5090 (`DESKTOP-T2U70RR`)** | 32 GiB GDDR7 (stock 575 W) · `527–624 tok/s` 4-slot | **Free Overnight Rollout Engine** — runs `G=4` independent trajectories per task via Rust `basalt-eval --collect-rlvr` with `#5179` OFF during RL rollouts |
+| **Google Colab G4 / A100** | 96 GB Blackwell / 80 GB A100 | **Policy Learner** — updates the 40-matrix `4.02 MiB` `W2-E` LoRA via Stage 4a Verified DPO → Stage 4b Clipped Off-Policy GRPO/DAPO, preserving `h_last_cos >= 0.950` |
 
-*Note: Our existing 128-test (`127/128`) and 8-task SWE-bench Pro (`8/8`) suites are saturated — keep them as regression gates and reserve 100 unseen harder tasks for promotion claims.*
+---
+
+## 3. Two-Step Learner Graduation (`W2-E` Adapter)
+
+- **Step A — Iterative Execution-Verified DPO (Ready Immediately, Zero Basalt C++ Edits):**
+  - Build preference pairs from mixed-success groups (`1–3` passes out of `4`): passing winner vs. failing loser, plus capped (`<= 20%`) winner-vs-winner efficiency pairs when savings exceed `20%`.
+  - Smoothed DPO (`β=0.1`, `LR=1e-6`) with explicit MTP hidden-state cosine + KL anchors:
+    $$\mathcal{L} = -J + 0.04\,\overline{D_{\text{KL}}(\pi_{\text{base}} \Vert \pi_\theta)} + 0.08\,\overline{(1 - c_t)} + 5\,\overline{[0.955 - c_t]_+^2}$$
+- **Step B — Clipped Off-Policy GRPO / DAPO (Once Exact Post-Sampler Logprobs Are Captured):**
+  - Basalt currently reports raw pre-temperature logprobs and strips framing tokens in `serve/api/logprobs.py`. Once exact selected-token behavior logprobs $\mu$ are captured, separate quantization mismatch $w_t = \min(2, \exp(\log \pi_k - \log \mu))$ from policy staleness $r_t = \exp(\log \pi_\theta - \log \pi_k)$ with leave-one-out advantages $A_i = R_i - \frac{1}{G-1}\sum_{j \ne i} R_j$, Clip-Higher, and Dr. GRPO token-level PG loss.
+  - Suspend GRPO and fall back to verified DPO if raw importance `ESS/N < 0.80` or `w_raw > 2` exceeds `2%`.
+
+---
+
+## 4. Multi-Generation RSI Scaling Plan (`Gen 0 → Gen 3`)
+
+| Generation | Verified Disjoint Tasks | Expected Mixed Groups (`c/G ∈ {1,2,3}`) | Est. 5090 Rollout Hours | Est. Colab Learner Hours | Promotion Gate |
+|---|---:|---:|---:|---:|---|
+| **Gen 0 (Pilot)** | `128` | `~45` | `1.9 h` | `0.5–1 h` | Collector integrity + beat Stage-2 DPO on disjoint dev split + `h_last_cos >= 0.950` |
+| **Gen 1 (Transfer)** | `1,000` | `~350` | `14.8 h` | `1–3 h` | Measurable pass@1 gain on unseen repos + live MTP within 3% of champion |
+| **Gen 2 (Adaptive)** | `2,500` | `~875` | `37.0 h` | `3–6 h` | Adaptive frontier beats equal-compute static reservoir control |
+| **Gen 3 (Compounding)** | `5,000` | `~1,750` | `74.1 h` | `6–12 h` | Previously all-fail task families unlocked + feature/terminal transfer + Pareto wall-time win |
+
+*Planning assumptions: 300 agg tok/s sustained, 4,000 generated tokens/attempt, 35% mixed groups. Full specification archived in `RSI-3-HOST.md`.*
+
+---
+
+## 5. Gen 0 Live Pilot Receipts (Dec 29 · AOOSTAR + RTX 5090)
+
+We validated the end-to-end 3-host loop on **12 real-world Python repo tasks × `G=4` = 48 rollouts** (`oauthlib/oauthlib`, `pallets/click`, `tkrajina/gpxpy` from `SWE-bench/SWE-smith-py`; `0` overlap with our 7 sealed eval repos and `0` overlap with the 32-task disjoint dev split):
+
+| Metric | Live Measured Result (`nemochonk-concise`, 4 slots) |
+|---|---|
+| **Total wall time** | **`4m 41s`** (`280.9 s`; `23.3 s` mean rollout, `1.94 s` mean rootless Podman grade) |
+| **Throughput & volume** | **`141.4 tok/s`** aggregate (`39,713` completion tokens, `2.27M` prompt tokens) |
+| **Rollouts passed** | **`37 / 48`** (`77.1%`) |
+| **Solve distribution (`c/4`)** | **`1`** all-fail (`0/4`) · **`4`** mixed frontier (`1–3/4` = **`33.3%`**) · **`7`** all-pass (`4/4`) |
+| **Verified DPO pairs harvested** | **`13`** execution-verified pairs across the 4 mixed tasks |
+| **Integrity & cleanup** | **`48 / 48` `integrity_ok`**, **`0`** tamper flags, **`0`** infra errors, **`0`** leaked containers |
+
+**Key findings from the pilot:**
+- **Signal quality:** `100%` (`11/11`) of failed rollouts hit `max_turns=8` (3 explored without editing, 4 produced partial fixes, only 1 broke a regression test) — giving DPO clean contrast between decisive winners and over-exploring losers on the exact same repo.
+- **Observed scaling:** At `23.4 s`/task (`4.7 min` per 12 tasks), a full **128-task Gen 0 harvest (`512` rollouts)** takes **~50 minutes** on the 5090, and a **1,000-task multilingual Gen 1 harvest** fits in **~6.5 hours overnight** at `$0` API cost.
+- **Next step (in progress):** Expanding the AOOSTAR factory beyond Python to **Go, Rust, TypeScript/JS, and C/C++** via `PrimeIntellect/Multi-SWE-RL-Verified` before running the full overnight harvest.
