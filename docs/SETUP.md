@@ -116,6 +116,7 @@ If you built **Path B (`live-5090`)**, our RTX 5090 kernel optimizations are **O
 
 | Knob (Env Var or JSON) | Default | What It Does | RAM / VRAM Cost & Safety Guard |
 |---|---|---|---|
+| **Accepted-row expert learning** *(built-in)* | **ON** | Pins the hottest `~262/512` NemoChonk experts in your 32 GiB VRAM by counting accepted speculative rows (not rejected drafts), keeping VRAM hit rate at **`92–97%`** even with `#5179` off. | Zero extra memory; always active on `live-5090`. |
 | **`BASALT_COLD_IQ3`** | **`1` (ON)** | **HOBBIT Cold-RAM `IQ3_XXS` Mirror:** Quantizes NemoChonk's 14,336 cold-RAM `up` matrices on the RTX 5090 in `~4.5 s` at startup (`−27.9%` bytes, CPU expert bandwidth **`+33%`**: `56.3 → 74.9 GB/s`). Keeps VRAM experts, SM-UVA spillover, and sparse `down` **100% bit-exact MXFP4**. | Uses `16.08 GiB` host RAM; auto-disables if `<8 GiB` free RAM remains (`GlobalMemoryStatusEx`). Set `BASALT_COLD_IQ3=0` on 64 GB machines or for pure MXFP4. |
 | **`BASALT_UVA_PCT`** | **`28`** *(when IQ3 on)* / `38` *(off)* | **PCIe 5.0 SM-UVA Spillover:** Streams that share of off-card MoE misses over PCIe 5.0 directly into 24 GPU CTAs (`90.1 GB/s` combined CPU+GPU host read). | `0.8 MiB` scratch. Set `BASALT_UVA_PCT=0` for CPU-only misses. |
 | **`BASALT_STQ_PROMPT_FP4`** | **`1` (ON)** | **Muse STQ Tensor Core Prefill:** Runs Muse STQ-3.50 prompt prefill via Hadamard-rotated NVFP4 (`+35%` PP16K: `7.3K → 10.2K tok/s`), keeping 100% of decode exact STQ-3.50. | Zero extra VRAM. Set `BASALT_STQ_PROMPT_FP4=0` for pure MXFP8 prefill. |
