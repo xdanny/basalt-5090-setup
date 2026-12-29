@@ -1,0 +1,72 @@
+# Full Benchmark Receipts & Methodology
+
+Machine-readable raw JSON for every run lives in [`data/benchmarks.json`](../data/benchmarks.json). Regenerate all charts anytime with:
+
+```bash
+uv run --with matplotlib scripts/generate_charts.py
+```
+
+---
+
+## 1. End-to-End 128-Hidden-Test Coding Progression (`pi --thinking high` over Tailscale)
+
+![SAM + 96 KiB JSON shadow and 128-test pi coding benchmark](../assets/sam-and-128-coding-bench.png)
+
+| Model & Stack | Score | Wall Time | Pure LLM / Parallel | Live tok/s | Output Tokens | Turns | Prefix KV Hit |
+|---|---:|---:|---|---:|---:|---:|---:|
+| **NemoChonk 95B** — Dec 20 Baseline | `127/128` (`99.2%`) | `49.5 min` | Serial | `~210–229` | — | — | — |
+| **NemoChonk 95B** — Dec 22 `5090-sam` | **`128/128`** (`100%`) | `32.6 min` | `29.8 min` LLM (serial) | `294.5` | `526,511` | `226` | `98.76%` |
+| **NemoChonk-Concise** — Dec 26 Full Stack | `127/128` (`99.2%`) | `28.8 min` | `22.6 min` LLM (serial) | `355.0` | `480,613` | `574` | `99.04%` |
+| **NemoChonk-Concise** — Dec 27 Wave 3 + CU13.2 | `127/128` (`99.2%`) | `24.5 min` (`2.02×`) | `19.7 min` LLM (serial) | `415.9` | `491,684` | `422` | `98.86%` |
+| **NemoChonk-Concise** — **Dec 28 Wave 4 + `#5179` (4-slot Rust LPT)** | **`127/128`** (`99.2%`) | **`12.3 min`** (`4.02×`) | `3.88×` parallel eff. | **`527.0`** eff. | `389,384` | `373` | **`98.84%`** |
+| **Muse NVFP4** — Dec 20 Baseline | `126/128` (`98.4%`) | `30.6 min` | Serial | — | — | — | — |
+| **Muse NVFP4 (`nvfp4` KV)** — Dec 22 `5090-sam` | **`128/128`** (`100%`) | `15.2 min` (`2.01×`) | `9.2 min` LLM (serial) | `334.0` | `184,095` | `136` | `95.43%` |
+| **Muse NVFP4 (`int8` KV)** — Dec 27 Wave 3 + CU13.2 | `126/128` (`98.4%`) | `8.9 min` (`3.45×`) | `6.9 min` LLM (serial) | `429.0` | `178,614` | `146` | `95.27%` |
+| **Muse NVFP4 (`int8` KV)** — **Dec 28 Wave 5 (4-slot Rust LPT)** | **`127/128`** (`99.2%`) | **`4.6 min`** (`6.65×`) | `3.82×` parallel eff. | **`642.6`** eff. | `177,030` | `135` | **`97.36%`** |
+| **Muse STQ-3.50 (`int8` KV)** — Dec 27 Wave 3 + CU13.2 | `127/128` (`99.2%`) | `13.2 min` | `9.3 min` LLM (serial) | `361.0` | `201,597` | `165` | `96.11%` |
+| **Muse STQ-3.50 (`int8` KV)** — **Dec 28 Wave 5 (4-slot Rust LPT)** | `126/128` (`98.4%`) | **`5.7 min`** (`2.31×`) | `3.85×` parallel eff. | **`589.6`** eff. | `202,542` | `138` | **`97.07%`** |
+
+---
+
+## 2. Synthetic `basalt-bench` Progression (Stock 575 W · 1M Context · 4 Slots · Dynamic Vision)
+
+| Model | Stage | Conv | Struct | Prose | 4-Slot `warm4` | `PP16K` / `PP64K` | Free VRAM |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **NemoChonk 95B** (`fp8` KV, `spec 4`) | Dec 20 `main` | `201` | `420` | `201` | `235` | `16,299` | — |
+| | Dec 26 `61b1c47b6` + Win11 | `319` | `1,336` | `328` | `512` | `18,903` *(64K)* | `1,404 MiB` |
+| | Dec 27 Wave 3 + CU 13.2 | `372` | `1,269` | `348` | `551` | `14,176` | `1,518 MiB` |
+| | **Dec 28 Wave 4 + `#5179` (`0.05/0.05`)** | **`382`** | **`1,352`** | `325` | **`624`** | `15,186` | `1,527 MiB` |
+| **Muse NVFP4** (`int8` KV, `spec 16`) | Dec 20 `main` | `285` | `1,013` | `196` | `471` | — | — |
+| | Dec 27 Wave 3 + CU 13.2 | `367` | **`1,951`** | `247` | **`630`** | `14,660` | `12,447 MiB` |
+| | **Dec 28 Wave 5 (`af07d8c05`)** | `350` *(auto)* | `1,873` | **`249`** | `596` | **`15,141`** (`998 ms`) | **`12,773 MiB`** |
+| **Muse STQ-3.50** (`int8` KV, `spec 16`) | Dec 26 Stock | `285` | `1,053` | `213` | `496` | `6,832` | `14,994 MiB` |
+| | Dec 27 Wave 3 + CU 13.2 | `286` | `1,503` | `223` | `533` | `9,921` | `15,031 MiB` |
+| | **Dec 28 Wave 5 (`af07d8c05`)** | **`311`** *(auto)* | **`1,506`** | `222` | **`585`** | **`10,141`** | **`15,421 MiB`** |
+| **Qwen4-35B-A3B** (`nvfp4` KV, `spec 8`) | Dec 26 `main` (`ede07d306`) | **`731`** | **`1,472`** | `535` | **`1,425`** | **`39,895`** | — |
+
+---
+
+## 3. Coding Quality vs. Speed Shootouts
+
+![Coding quality vs speed across the 3-model router](../assets/coding-quality-vs-speed.png)
+
+- **200-Hidden-Test Brutal Gauntlet (80 Standard + 48 Hard + 72 Brutal systems/compiler/ReDoS/196K bug hunt):**
+  - **NemoChonk 95B:** **`198 / 200` (`99.0%`)** — swept `71/72` on Brutal, zero timeouts.
+  - **Muse Glimmer 1.5 30B:** **`185 / 200` (`92.5%`)** — beat NemoChonk on the 196K 5-bug hunt (`12/12` in 63s vs `11/12` in 256s), hung on `brutal4_pikevm_regex`.
+  - **Qwen4-35B-A3B:** **`173 / 200` (`86.5%`)** — `126/128` on Standard/Hard, collapsed on Hindley-Milner & SSA register allocation (`47/72`).
+- **Real-World `ScaleAI/SWE-bench_Pro` (`hard` split · 8 gold-verified Python & Go PRs, leak-proof `git archive`):**
+  - **NemoChonk 95B:** **`8 / 8` (`100%`)** in `25.0 min` wall (`292.5 tok/s`, `98.3%` KV hit).
+  - **Muse NVFP4 (solo):** `7 / 8` (`87.5%`) in `9.9 min` wall (`2.52×` faster); missed 6 edge cases on `ansible_mount_facts` (`42/48`).
+  - **Muse KLD → accuracy ladder on `ansible_mount_facts` (48 tests):** `NVFP4 + nvfp4 KV` `42/48` → `NVFP4 + int8 KV` **`44/48`** → `STQ-3.50 + int8 KV` **`46/48`** → **4-slot Best-of-4 on `STQ-3.50`** **`48/48` RESOLVED in `5.0 min` (`492.6 tok/s` agg — `1.41×` faster than 1× NemoChonk 95B)**.
+- **Zero-Memorization Late-2026 Raw GitHub PRs (10 PRs merged Dec 4–22, 2026, raw issues only):**
+  - **NemoChonk 95B:** `2 / 10` (`2 / 8` non-signature-coupled: resolved `nats-server#9008` & `cli/cli#15407`).
+  - **Muse NVFP4:** `1 / 10` (`1 / 8` clean: resolved `nats-server#9008` in `117s`, `4.19×` faster; `0/4` Best-of-4 on `cli#15407`, confirming the 30B → 95B escalation boundary).
+
+---
+
+## 4. Methodology & Benchmark Caveats
+
+- **Synthetic fixtures (`basalt-bench`):** Isolate engine regressions via paired runs on fixed corpora; real multi-turn agentic sessions have different speculative acceptance and KV-eviction patterns.
+- **No Linux dual-boot A/B:** All measurements are on Windows 11 with an active display attached to the RTX 5090.
+- **Custom 128-test & 200-test suites:** Designed to compare these local models head-to-head on our rig under `pi --thinking high`, not comparable to public leaderboards.
+- **4-slot vs. serial runs:** Dec 28 `12.3m` / `4.6m` / `5.7m` runs execute 4 tasks simultaneously via our Rust LPT runner (`basalt-eval`) and report effective makespan throughput; serial runs (`24.5m` / `8.9m` / `13.2m`) remain listed side-by-side for apples-to-apples single-user latency comparison.
