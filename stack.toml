@@ -7,11 +7,11 @@ upstream_ref = "v0.12.0"
 upstream_sha = "09a63c28966a905ba28752d74fd99a7ce970c961"
 fork = "xdanny/basalt"
 source_ref = "refs/heads/live-5090"
-source_tip = "23de2d6f0a5799da69a9e0ef07cd0a3aa1475ca0"
+source_tip = "630b76c40f88ee0802049e51a903b93739e1e3fb"
 source_base = "09a63c28966a905ba28752d74fd99a7ce970c961"
 live_branch = "live-5090"
-live_tag = "5090-2026-12-29-v0120"
-rollback_tag = "5090-2026-12-28-wave5"
+live_tag = "5090-2026-12-31-c13-pr7"
+rollback_tag = "5090-2026-12-29-v0120"
 auto_drop = "merged_in_base_and_equivalent"
 required_ancestors = ["c73c7bd7aa93d4c0f9949ff2389cd8bdbe356372"] # #5204 replaces pick 16
 release_gates = ["windows-sm120", "ctest", "four-slot-smoke", "abba", "paired-quality", "eval-128"]
@@ -176,3 +176,75 @@ gate = "Exercise auto and fixed trees around 32 and 64 nodes with GPU sampling."
 number = 4889
 observed_head = "38548bcb0fa21c2d4e8485e8178ec01450342a5b"
 review_if_different = "Preserve 64-entry sampled output and shared child arrays and the T <= 64 guard."
+
+# Capture batched Mistral 5 MTP drafts, pack readbacks and key graphs by adapter mode (xdanny/basalt#1).
+[[custom_patches]]
+order = 22
+name = "batched-mtp-draft-graphs-core"
+sha = "6dc9b9e3f02b3042f1cfd4563be4c71b6328ed7a"
+owner = "xdanny"
+gate = "Compare batched draft and commit against uncaptured execution across adapter modes."
+
+# Always use batched MTP draft graphs and platform memory headroom (C1, xdanny/basalt#1).
+[[custom_patches]]
+order = 23
+name = "batched-mtp-draft-graphs-always"
+sha = "722536214416ac81675c24bc04eefebd04acf9e7"
+owner = "xdanny"
+gate = "Check always-on batched draft replay and platform headroom on Windows and Linux."
+
+# Reduce UVA miss ranks in a warp and double batched expert-cache heat half-life to 512 (C2, xdanny/basalt#2).
+[[custom_patches]]
+order = 24
+name = "expert-cache-512-warp-miss"
+sha = "bd30a3082ddb50dfccc2971fa45d447b05b9ac46"
+owner = "xdanny"
+gate = "Check miss-rank parity and Warm-4 throughput with a 512-row heat half-life."
+
+# Default to CPU-only misses (UVA=0%) on AVX-512 when the cold IQ3 mirror is disabled (C4, xdanny/basalt#3).
+[[custom_patches]]
+order = 25
+name = "avx512-cpu-misses-default"
+sha = "09a7e568f982bd38b35d247e45966f1de6b2f121"
+owner = "xdanny"
+gate = "Check Warm-4 and all 7,598 flexible copy slots with IQ3 off and UVA unset."
+
+# Replay short batched verification graphs via staged per-row KV/index tables (C10, xdanny/basalt#4). Warm-4 gains: +13.9% bit-exact lossless and +20.5% with #5179 (0.05/0.05).
+[[custom_patches]]
+order = 26
+name = "short-verify-cuda-graph"
+sha = "ccd1b3a38c03cf391afa9392178fe7c77fd201cb"
+owner = "xdanny"
+gate = "Check bit-exact verification across short batch layouts and benchmark both routing modes."
+
+# Extend batched verification graph replay past sparse attention top_k = 2048 (C13, xdanny/basalt#5). Bit-exact coding gains: +14.9% at 4–8k and +14.4% at ~16k, with 98% replay.
+[[custom_patches]]
+order = 27
+name = "longctx-verify-cuda-graph"
+sha = "ce975313e77e1583b94acebc1f32c9b4e34266c8"
+owner = "xdanny"
+gate = "Check bit-exact replay across the sparse-attention cutoff and measure 4–16k coding throughput."
+
+# Preserve thinking_temperature and think_close on Mistral 5 pass 0 (xdanny/basalt#6).
+[[custom_patches]]
+order = 28
+name = "mistral5-pass0-think-sampling"
+sha = "04c51c6921f1a3641311206bbefdb386e5fed953"
+owner = "xdanny"
+gate = "Check phase-split sampling on pass 0 and rerun the 128-test coding gauntlet."
+
+# Use Windows GlobalMemoryStatusEx and wait for OS RAM reclaim on Windows and Linux before engine launch (xdanny/basalt#7).
+[[custom_patches]]
+order = 29
+name = "serve-ram-reclaim-wait"
+sha = "3c466324deaba63d264a105b023d5b578958296d"
+owner = "xdanny"
+gate = "Restart quickly and check that transient host RAM pressure does not force fixed slots or a mid-decode resize."
+
+# Isolate the Windows RAM fallback in the Linux ZFS meminfo test fixture (xdanny/basalt#7).
+[[custom_patches]]
+order = 30
+name = "serve-ram-reclaim-windows-test"
+sha = "10b8d71e9a52b4c97dc2279bddd437a12e3f4914"
+owner = "xdanny"
+gate = "Run the Linux ZFS meminfo test with the Windows fallback isolated."

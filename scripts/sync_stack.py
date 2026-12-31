@@ -4,7 +4,7 @@
 # ///
 """Manifest-driven Basalt patch-stack checker & disposable-worktree replay tool.
 
-Reads `stack.toml` (13 custom RTX 5090 patches + 7 tracked upstream PRs) and:
+Reads the custom RTX 5090 patches and tracked upstream PRs in `stack.toml`:
   --check             Query GitHub (`gh pr view`) for every tracked upstream PR and
                       report which PRs merged, changed head, or closed.
   --replay <repo_dir> Replay the ordered stack onto `upstream_ref` inside a fresh

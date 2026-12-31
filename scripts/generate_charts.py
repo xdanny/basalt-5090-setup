@@ -54,40 +54,53 @@ def style_ax(ax):
 
 
 def make_speedup_chart():
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.4), dpi=220)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 5.6), dpi=220,
+                                   gridspec_kw={"width_ratios": [1.55, 1]})
     fig.patch.set_facecolor(BG)
 
-    # Panel 1: NemoChonk 95B progression (1M ctx, 4 slots, FP8 KV, 575 W)
     nc = DATA["nemochonk_progression"]
-    x = np.arange(len(nc["stages"]))
-    w = 0.34
-    conv = nc["conv_tok_s"]
-    w4 = [v if v is not None else 0 for v in nc["warm4_tok_s"]]
+    warm4 = DATA["dec30_kestrel_rsi_c13_pr7"]["warm4_progression"]
+    recent_stages = [warm4[key] for key in nc["dec30_warm4_stages"]]
+    historical_labels = [
+        f"{stage.splitlines()[0]}\n[{experts:g}/512 GPU]"
+        for stage, experts in zip(nc["stages"], nc["gpu_experts_per_layer"], strict=True)
+    ]
+    labels = historical_labels + [stage["stage"] for stage in recent_stages]
+    historical_x = np.arange(len(historical_labels))
+    recent_x = len(historical_labels) + np.arange(len(recent_stages))
+    width = 0.34
 
-    b1 = ax1.bar(x - w / 2, conv, width=w, color=BLUE, label="Conv decode (1 slot)", zorder=3)
-    b2 = ax1.bar(x + w / 2, w4, width=w, color=TEAL, label="Warm-4 total (4 concurrent slots)", zorder=3)
+    historical_series = [
+        (nc["conv_tok_s"], -width / 2, BLUE, "Dec 18–22 conv (1 slot)"),
+        (nc["warm4_tok_s"], width / 2, SLATE, "Dec 20–22 Warm-4"),
+    ]
+    for values, offset, color, label in historical_series:
+        heights = [value if value is not None else 0 for value in values]
+        bars = ax1.bar(historical_x + offset, heights, width=width, color=color, label=label, zorder=3)
+        ax1.bar_label(bars, labels=[f"{v:.0f}" if v is not None else "" for v in values],
+                      padding=3, fontsize=8, fontweight="bold", color=color)
 
-    for i, bar in enumerate(b1):
-        h = bar.get_height()
-        ax1.text(bar.get_x() + bar.get_width() / 2, h + 7, f"{h:.0f}",
-                 ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=TEXT)
-    for i, bar in enumerate(b2):
-        h = bar.get_height()
-        if h > 0:
-            ax1.text(bar.get_x() + bar.get_width() / 2, h + 7, f"{h:.0f}",
-                     ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=TEAL)
-        else:
-            ax1.text(bar.get_x() + bar.get_width() / 2, 10, "n/a",
-                     ha="center", va="bottom", fontsize=7.5, color=MUTED)
+    recent_series = [
+        ("lossless", -0.23, TEAL, "Bit-exact lossless Warm-4"),
+        ("pr_5179", 0.23, PURPLE, "#5179 (0.05/0.05) Warm-4"),
+    ]
+    for routing, offset, color, label in recent_series:
+        averages = [stage[routing] for stage in recent_stages]
+        ranges = [
+            result["avg_tok_s_range"] if "avg_tok_s_range" in result
+            else (result["avg_tok_s"], result["avg_tok_s"])
+            for result in averages
+        ]
+        bars = ax1.bar(recent_x + offset, [high for low, high in ranges], width=width,
+                       color=color, label=label, zorder=3)
+        bar_labels = [f"{low:g}–{high:g}" if low != high else f"{high:g}" for low, high in ranges]
+        ax1.bar_label(bars, labels=bar_labels, padding=3, fontsize=7.2, fontweight="bold", color=color)
 
-    # Annotate GPU experts/layer under stage names
-    xlabels = [f"{s}\n[{e:g}/512 GPU]" for s, e in zip(nc["stages"], nc["gpu_experts_per_layer"])]
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(xlabels, fontsize=8)
-    ax1.set_ylim(0, 500)
+    ax1.set_xticks(np.arange(len(labels)), labels, fontsize=8)
+    ax1.set_ylim(0, 960)
     ax1.set_ylabel("Tokens / second (higher is better)", fontsize=9.5, fontweight="bold")
-    ax1.set_title("NemoChonk Nano 95B (Lossless MXFP4, 1M ctx · 4 slots)", fontsize=11, fontweight="bold", pad=12)
-    ax1.legend(frameon=True, facecolor=BG, edgecolor=BORDER, fontsize=8.5, loc="upper left")
+    ax1.set_title("NemoChonk Nano 95B (MXFP4, 1M ctx, 4 slots)", fontsize=11, fontweight="bold", pad=12)
+    ax1.legend(frameon=True, facecolor=BG, edgecolor=BORDER, fontsize=8.5, loc="upper left", ncol=2)
     style_ax(ax1)
 
     # Panel 2: Muse Glimmer 1.5 30B progression
@@ -117,11 +130,11 @@ def make_speedup_chart():
     ax2.legend(frameon=True, facecolor=BG, edgecolor=BORDER, fontsize=8.5, loc="upper left")
     style_ax(ax2)
 
-    fig.suptitle("Basalt Speedup Progression on Single RTX 5090 (Stock 575 W, Windows 11, Zero Quality Loss)",
+    fig.suptitle("Basalt Throughput on a Single RTX 5090 (Stock 575 W, Windows 11)",
                  fontsize=13, fontweight="bold", y=0.98)
     fig.text(0.5, 0.01,
-             "Source: direct basalt-bench runs (--seed 42 NemoChonk/Muse, --seed 3217 Qwen4; --seed 1 for v0.9.0 1M) on RTX 5090 32 GB (575 W) + Ryzen 7 9850X3D + 96 GB DDR5. "
-             "Live 76173c9c4 beat Stage A on 25/28 throughput metrics.",
+             "Source: basalt-bench on RTX 5090 32 GiB, Ryzen 7 9850X3D and 96 GB DDR5. "
+             "Dec 30–31 Warm-4 bars show the upper end of measured averages. Live PR #7 is 630b76c40f.",
              ha="center", fontsize=8, color=MUTED)
     plt.tight_layout(rect=[0, 0.04, 1, 0.94])
     fig.savefig(ASSETS / "speedup-progression.png", dpi=220)
@@ -156,7 +169,7 @@ def make_limits_chart():
     # Panel 2: Stage A MTP vs TensorFold DFlash-2 922M / 449M / 0 ms Ceiling
     x = np.arange(len(df["domains"]))
     w = 0.2
-    s1 = ax2.bar(x - 1.5 * w, df["stage_a_mtp_tok_s"], width=w, color=BLUE, label="Stage A native MTP (live)", zorder=3)
+    s1 = ax2.bar(x - 1.5 * w, df["stage_a_mtp_tok_s"], width=w, color=BLUE, label="Dec 20 Stage A native MTP", zorder=3)
     s2 = ax2.bar(x - 0.5 * w, df["free_draft_0ms_tok_s"], width=w, color=PURPLE, alpha=0.72, label="DFlash-2 @ 0 ms free draft", zorder=3)
     s3 = ax2.bar(x + 0.5 * w, df["projected_449m_nvfp4_tok_s"], width=w, color=AMBER, label="449M NVFP4 (eq. acc)", zorder=3)
     s4 = ax2.bar(x + 1.5 * w, df["projected_922m_nvfp4_tok_s"], width=w, color=CORAL, label="TensorFold 922M NVFP4", zorder=3)
@@ -171,7 +184,7 @@ def make_limits_chart():
     ax2.set_xticklabels(df["domains"], fontsize=9)
     ax2.set_ylim(0, 620)
     ax2.set_ylabel("Tokens / second (higher is better)", fontsize=9.5, fontweight="bold")
-    ax2.set_title("Silicon Gate Result: DFlash-2 (NO-GO) vs Live Stage A MTP", fontsize=11, fontweight="bold", pad=10)
+    ax2.set_title("Silicon Gate Result: DFlash-2 (NO-GO) vs Dec 20 Stage A MTP", fontsize=11, fontweight="bold", pad=10)
     ax2.legend(frameon=True, facecolor=BG, edgecolor=BORDER, fontsize=8, loc="upper left", ncol=2)
     style_ax(ax2)
 
@@ -239,7 +252,7 @@ def make_quality_chart():
 
     ax2.set_xlim(220, 760)
     ax2.set_ylim(83.5, 101.8)
-    ax2.set_xlabel("Live Stage A Conv Decode Speed (tok/s, 1M ctx · 4 slots)", fontsize=9.5, fontweight="bold")
+    ax2.set_xlabel("Dec 20 Stage A Conv Decode Speed (tok/s, 1M ctx · 4 slots)", fontsize=9.5, fontweight="bold")
     ax2.set_ylabel("Hidden Coding Tests Passed (%)", fontsize=9.5, fontweight="bold")
     ax2.set_title("Quality vs. Speed Trade-off Across the 3-Model Router", fontsize=11, fontweight="bold", pad=10)
     style_ax(ax2)
@@ -257,7 +270,7 @@ def make_quality_chart():
 
 
 def make_sam_coding_chart():
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.8), dpi=220)
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(18.0, 5.8), dpi=220)
     fig.patch.set_facecolor(BG)
 
     # Panel 1: Wave 4 Paired ABBA decode deltas (ea9d7017f vs 76173c9c4)
@@ -278,7 +291,7 @@ def make_sam_coding_chart():
     ax1.set_yticks(y)
     ax1.set_yticklabels(labels, fontsize=8.2)
     ax1.invert_yaxis()
-    ax1.set_xlim(-22, 160)
+    ax1.set_xlim(-28, 160)
     ax1.set_xlabel("Paired ABBA decode throughput delta (%)", fontsize=9.2, fontweight="bold")
     ax1.set_title("Wave 4 Paired ABBA: SAM + 96 KiB JSON Shadow", fontsize=10.8, fontweight="bold", pad=10)
     ax1.spines["top"].set_visible(False)
@@ -319,11 +332,34 @@ def make_sam_coding_chart():
     ax2.grid(axis="x", alpha=0.9, zorder=0)
     ax2.set_axisbelow(True)
 
-    fig.suptitle("NemoChonk 95B Live Coding Acceleration: SAM + 96 KiB JSON Shadow & pi Hygiene (RTX 5090, 575 W)",
+    # Panel 3: End-to-end suite results through Dec 30
+    runs = DATA["dec30_kestrel_rsi_c13_pr7"]["coding_gauntlet_128"]
+    run_labels = [run["stage"].replace(" (live default)", "") for run in runs]
+    run_labels[-2] += "\nBit-exact lossless"
+    run_labels[-1] += "\n#5179 (0.05/0.05)"
+    run_colors = {"lossless": TEAL, "pr_5179": PURPLE}
+    bars = ax3.barh(run_labels, [run["wall_time_s"] for run in runs], height=0.56,
+                    color=[run_colors.get(run.get("routing"), SLATE) for run in runs], zorder=3)
+    captions = []
+    for run in runs:
+        minutes, seconds = divmod(run["wall_time_s"], 60)
+        captions.append(f"{int(minutes)}:{seconds:04.1f} · {run['passed']}/128")
+    ax3.bar_label(bars, labels=captions, padding=5, fontsize=8, color=TEXT)
+    ax3.invert_yaxis()
+    ax3.set_xlim(0, 2670)
+    ax3.tick_params(axis="y", labelsize=8)
+    ax3.set_xlabel("Suite wall time in seconds (lower is better)", fontsize=9.2, fontweight="bold")
+    ax3.set_title("128-Test NemoChonk Runs Through Dec 30", fontsize=10.5, fontweight="bold", pad=10)
+    ax3.spines["top"].set_visible(False)
+    ax3.spines["right"].set_visible(False)
+    ax3.grid(axis="x", alpha=0.9, zorder=0)
+    ax3.set_axisbelow(True)
+
+    fig.suptitle("NemoChonk 95B Coding Runs on RTX 5090 (Stock 575 W)",
                  fontsize=12.6, fontweight="bold", y=0.98)
     fig.text(0.5, 0.01,
-             "100% lossless parity (12,987/12,987 fixed tokens, 0.0 max sampled logprob diff, 0 MiB VRAM delta). "
-             "128-test live run: 526,511 output tokens, 11.81M prefix-cached tokens vs 149K uncached (98.76% hit rate).",
+             "Dec 22 SAM parity: 12,987/12,987 fixed tokens and 0.0 max sampled logprob difference. "
+             "The suite progression includes the Dec 22 serial run and later four-slot runs.",
              ha="center", fontsize=8, color=MUTED)
     plt.tight_layout(rect=[0, 0.04, 1, 0.94])
     fig.savefig(ASSETS / "sam-and-128-coding-bench.png", dpi=220)

@@ -10,6 +10,7 @@
       "model": "E:\\Basalt\\models\\NemoChonk-Nano-95B-A7B.basalt",
       "alias": "nemochonk-nano-95b",
       "kv": "fp8",
+      "kv-pool": true,
       "spec": 4,
       "max-context": 1048576,
       "max-running": 4,
@@ -19,10 +20,17 @@
       "thinking-max-codeblocks": 8,
       "reasoning-wrap-up": "bare",
       "thinking-loop-tokens": 128,
+      "conversation-cache-mib": 512,
+      "conversation-idle-seconds": 180,
+      "conversation-cache-min-free-mib": 3584,
+      "conversation-cache-eviction": "value",
+      "conversation-cache-park-mode": "stream",
       "conversation-cache-dir": "E:\\Basalt\\cache\\nemochonk",
       "conversation-cache-disk-mib": 32768,
       "conversation-cache-disk-queue-mib": 256,
-      "conversation-cache-page-lock": "off"
+      "conversation-cache-page-lock": "off",
+      "route-tail-skip-share": 0.05,
+      "route-substitution-gap": 0.05
     },
     {
       "alias": "nemochonk-concise",

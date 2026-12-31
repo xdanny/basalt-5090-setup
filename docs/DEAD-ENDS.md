@@ -2,7 +2,7 @@
 
 ![Hardware limits and DFlash-2 silicon gate](../assets/hardware-and-drafter-limits.png)
 
-We tested and **rejected** every optimization that lost speed, broke parity, or hit 32 GB Windows WDDM limits:
+These experiments lost speed, broke parity, or hit the 32 GB Windows WDDM limits.
 
 | Experiment / PR | Verdict | Why It Failed on This Rig |
 |---|---|---|
@@ -18,6 +18,24 @@ We tested and **rejected** every optimization that lost speed, broke parity, or 
 | **Muse FP16-accum NVFP4 MMA & 2-bit L2 draft screen** | **Reverted / Skipped** | `F16_ACC` hit 255-register pressure + BF16→FP16 conversion overhead (`struct 1,794 vs 1,934`). Full 202K-row 2-bit LM head is `400.8 MiB` (`4.2×` larger than RTX 5090's 96 MB L2). |
 | **PR `#5194` predictive spin-then-sleep GPU drain** | **Dropped** | Failed `6/6` `sync_yield_test` timing assertions on Windows because `predictive_sleep()` calls `sleep_for` without checking Windows' ~15.6 ms timer tick. |
 | **Other rejected upstream PRs** | **Reverted / Held** | `#4487` (`+4.1%` warm-4 but regressed single-slot conv `−1.8%`, struct `−1.9%`, PP16K `−9.8%`); `#4089` (`4.9×` worse mid-prefill TTFT); `#4028` (`−8.9%` concurrent decode); `#3086` (`+85%` KLD); `#3406`, `#3658`, `#3128`, `#3529`, `#3663`, `#3239`, `#3431`, `#3519`, `#3324`. |
+
+## Dec 30–31 Pruned and Held Candidates
+
+| Candidate | Verdict | What We Tested or Observed |
+|---|---|---|
+| **C3 · 1,024-row heat half-life** | Pruned | Tried retaining expert-cache heat twice as long as C2. The live stack uses C2's `512`-row half-life. |
+| **C5 · 109-slot rebalance** | Pruned | Tried redistributing `109` expert-cache slots. The live stack uses C4's `7,598/7,598` flexible copy slots. |
+| **C6 · 56-group MXFP4 UP grid** | Hold | Tested a 56-group launch grid for the MXFP4 UP projection. |
+| **C7 · Batched MTP expert/attention overlap** | Hold | Tested overlapping the batched drafter's expert and attention work. |
+| **C8 · Adaptive 3→2 drafts** | Pruned | Tested reducing the draft width from three to two adaptively. |
+| **H10 · Fourth and fifth shared-head MTP drafts** | Pruned | Tested two more draft positions using shared heads. |
+| **C11 · Wider MXFP4 DOWN tiles** | Pruned | Tested a wider tile shape for the DOWN projection. |
+| **C12 · GDP expert-stream overlap** | Pruned | Tested running GDP concurrently with the expert stream. |
+| **C14 · Early sparse CPU DOWN prefetch** | Pruned | Tested fetching sparse DOWN data earlier on the CPU path. |
+| **C15 · Fused router and latent path for 9–16 rows** | Hold | Measured `+0.4%–1.5%`. |
+| **`w2e` LoRA after Basalt PR #6 (`think_temp=0.6`)** | Held for production | At `scale=1.0`, it scored `116/128` with `962` tool calls. At `scale=0.85`, it scored `127/128` in `14:43.5` with `843` calls. Base with `#5179 (0.05/0.05)` scored `128/128` in `14:03.1` with `429` calls. |
+| **Cold IQ3 mirror as the 5090 default** | Disable in launcher | With C4 `UVA=0%` and `#5179 (0.05/0.05)`, native MXFP4 averaged `700.4 tok/s` versus `697.8` with cold IQ3 (`+0.37%`). Setting `BASALT_COLD_IQ3=0` saves `16.08 GiB` host RAM and `~4.5 s` startup. |
+| **Fast restart before RAM reclaim settles** | Fixed by Basalt PR #7 | The engine saw only `48.4 GiB` available, chose `3,973` fixed GPU slots, then resized to `1,561` mid-decode and lost `25%` throughput. Startup now waits for OS RAM reclaim on Windows and Linux. |
 
 ---
 

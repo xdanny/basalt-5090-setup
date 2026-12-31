@@ -6,33 +6,39 @@ Run **NemoChonk 95B**, **Muse Glimmer 1.5 30B (NVFP4 & STQ-3.50)**, and **Qwen4-
 
 ---
 
-## What You Get (Live `v0.12.0` on Stock 575 W RTX 5090)
+## What You Get on `live-5090` (`630b76c40f`, PRs #1–#7)
 
-| Model Alias | Format / KV | Single-Stream | 4-Slot Peak (`warm4`) | Prefill (`PP16K`) | Cold Load | 128-Test Coding Suite (4 Slots) |
+| Model Alias | Format / KV | Single-Stream | 4-Slot `warm4` | Prefill (`PP16K`) | Cold Load | 128-Test Coding Suite (4 Slots) |
 |---|---|---:|---:|---:|---:|---|
-| **`nemochonk-nano-95b`** / **`nemochonk-concise`** | 95B-A7B MXFP4 · `fp8` KV · `#5179` | `365–382 tok/s` | **`642 tok/s`** (`99.4%` VRAM) | `15,457` *(18.9K @ 64K)* | `18.0 s` | **`127/128`** in **`12.3 min`** (`527 t/s` live, `4.02×` vs Dec 20) |
+| **`nemochonk-nano-95b`**, live default | 95B-A7B MXFP4 · `fp8` KV · `#5179 (0.05/0.05)` | — | **`835–841 tok/s` avg** (`862.7` peak, `98.9%` VRAM expert hit) | — | — | **`128/128` (`100%`) in `14:03`** (`843.1 s`, `686.7` eff. tok/s, `198.5 tok/s` per slot) |
+| **`nemochonk-nano-95b`**, pure bit-exact lossless | 95B-A7B MXFP4 · `fp8` KV · `#5179` off | — | **`728–739 tok/s` avg** (`789.5` peak) | — | — | **`128/128` (`100%`) in `15:06`** (`906.0 s`, `591.0` eff. tok/s, `172.0 tok/s` per slot, `203.6 s` median task) |
 | **`muse-glimmer-1.5-30b`** | 30B NVFP4 · `int8` KV · `auto` tree | `311–350 tok/s` | **`630 tok/s`** | **`15,644`** | **`3.8 s`** | **`127/128`** in **`4.6 min`** (`643 t/s` live, `6.65×` vs Dec 20) |
 | **`muse-glimmer-1.5-30b-stq`** | 30B STQ-3.50 (`−41.5%` KLD) · `int8` KV | `320 tok/s` | **`585 tok/s`** | `10,189` | `~4.0 s` | **`126/128`** in **`5.7 min`** (`590 t/s`; **`105/105`** on `harder_v2`) |
 | **`qwen4-35b-a3b`** | 35B-A3B NVFP4 · `nvfp4` KV | **`731 tok/s`** | **`1,425 tok/s`** | **`39,895`** | — | Fast utility / chat (`173/200` on 200-test gauntlet) |
 
-**Which model to pick:**
-- **Fast daily coding & edits:** `muse-glimmer-1.5-30b` (NVFP4) or `muse-glimmer-1.5-30b-stq` (`15.4 GiB` free VRAM, `105/105` on our harder systems suite in `8.4 min`).
-- **Hard architecture, systems bugs & 95B knowledge:** `nemochonk-concise` (`0 ms` swap LoRA, `−41%` thinking tokens) or `nemochonk-nano-95b` (full deep thinking).
+On the **bit-exact lossless** path, four-slot coding decode averages **`755–774 tok/s`** at 4–8k context (`819.2` peak) and **`747–763 tok/s`** at ~16k. C13 replays **`98%`** of verification graphs past sparse attention `top_k = 2048`.
+
+The **`#5179 (0.05/0.05)`** coding run recorded `3.96×` parallel efficiency, `99.11%` prefix-cache hits, `429` tool calls, `98.79%` VRAM expert hits, and `0` tier resizes. The Muse and Qwen4 figures come from earlier runs. [Benchmark receipts](docs/BENCHMARKS.md)
+
+- **Fast daily coding and edits:** `muse-glimmer-1.5-30b` (NVFP4) or `muse-glimmer-1.5-30b-stq` (`15.4 GiB` free VRAM and `105/105` on the harder systems suite in `8.4 min`).
+- **Hard architecture and systems bugs:** Use base `nemochonk-nano-95b`. With PR #6 and `think_temp=0.6`, the `#5179 (0.05/0.05)` base run scored `128/128` in `14:03` with `429` tool calls. The `w2e` LoRA scored `116/128` with `962` calls at `scale=1.0`, and `127/128` in `14:43.5` with `843` calls at `scale=0.85`.
 
 ---
 
-## What Makes This Setup Fast (`live-5090` Built-In Stack)
+## What Makes This Setup Fast
 
-Every one of these is either **ON by default** in [`xdanny/basalt`](https://github.com/xdanny/basalt) (`live-5090`) or enabled with a single script/flag in [`docs/SETUP.md`](docs/SETUP.md):
+The Dec 31 [`live-5090` build](https://github.com/xdanny/basalt/commit/630b76c40f88ee0802049e51a903b93739e1e3fb) includes Basalt PRs #1–#7 on top of upstream `v0.12.0`. The manifest records `5090-2026-12-31-c13-pr7` as the live release tag and `5090-2026-12-29-v0120` for rollback. Use the linked commit to reproduce the live build.
 
-| Optimization | Default | What It Actually Does |
+| Optimization | Setting | Effect |
 |---|---|---|
-| **Accepted-row expert learning** | **ON** | Keeps the hottest `~262/512` NemoChonk experts pinned in 32 GiB VRAM (`92–97%` VRAM hit rate before `#5179`). |
-| **Cold-RAM `IQ3_XXS` mirror** (`BASALT_COLD_IQ3=1`) | **ON** *(96 GB RAM)* | Quantizes NemoChonk's 14,336 cold-RAM `up` matrices on the 5090 at startup (`~4.5 s`, `16.1 GiB` RAM, auto-disabled if `<8 GiB` free). Cuts cold-miss bytes `−27.9%` (`+33%` faster CPU misses) while VRAM, UVA, and sparse `down` stay **100% MXFP4**. |
-| **PCIe 5.0 SM-UVA spillover** (`BASALT_UVA_PCT=28`) | **ON** | Streams `28%` of cold MoE misses over PCIe 5.0 straight into 24 GPU CTAs (`90.1 GB/s` combined CPU+GPU read). |
-| **PR `#5179` lossy MoE routing** (`0.05/0.05`) | Opt-in JSON | Drops/swaps tiny cold misses (`−85.1%` RAM misses, **`99.4%` VRAM hit rate**, **`642 tok/s`** 4-slot NemoChonk). |
-| **`0 ms`-swap `nemochonk-concise` LoRA** | 1-cmd script | [`scripts/prepare_concise_lora.py`](scripts/prepare_concise_lora.py) filters `rdsm`'s LoRA to 5 `shared_w2` layers (`2.29 MB` BF16, `scale: 0.85`, `−41%` thinking tokens). |
-| **Muse STQ 170-SM Split-K + FP4 prefill** | **ON** | `98.8%` GDDR7 bandwidth on decode + `+35%` faster STQ prompt prefill (`10.2K` PP16K). |
+| **Accepted-row expert learning and C2 cache update** | Built in (PR #2) | Learns from accepted speculative rows, keeps batched expert heat for a 512-row half-life, and reduces UVA miss ranks within a warp. |
+| **Cold-RAM IQ3 mirror** | Set `BASALT_COLD_IQ3=0` in the RTX 5090 launcher | In the C4 `UVA=0%` comparison with `#5179 (0.05/0.05)`, native MXFP4 averaged `700.4 tok/s` versus `697.8` with IQ3 (`+0.37%`). Turning the mirror off saves `16.08 GiB` RAM and `~4.5 s` at startup and skips IQ3 quantization. |
+| **CPU-only cold misses (C4)** | `BASALT_UVA_PCT=0` by default on AVX-512 when IQ3 is off (PR #3) | Keeps all `7,598/7,598` flexible copy slots and avoids PCIe UVA contention. Warm-4 rose `12.2%` from C2 to C4. |
+| **Batched draft and verify CUDA graphs (C1, C10, C13)** | On by default (PRs #1, #4, #5) | Staged per-row KV and index tables let verification graphs replay within and past `top_k = 2048`. Long-context replay rose from `0%` to `98%` with bit-exact parity. |
+| **Mistral 5 pass-0 think-phase fix** | On by default (PR #6) | Upstream `v0.12.0` silently dropped `thinking_temperature` and `think_close` on pass 0. The fix restored the missed `hard3_mvcc_txdb` case (`11/12` before) and returned the gauntlet to `128/128`. |
+| **OS RAM-reclaim startup guard** | On by default (PR #7) | Waits for Windows or Linux to reclaim host RAM before launching the engine. A fast restart used to see `48.4 GiB` available, choose `3,973` fixed GPU slots, then shrink to `1,561` mid-decode and lose `25%` throughput. Windows uses `GlobalMemoryStatusEx`. |
+| **Lossy MoE routing (`#5179 (0.05/0.05)`)** | Enabled in the production NemoChonk template | Drops or substitutes small cold expert contributions. Set both routing values to `0` for the pure bit-exact lossless path. |
+| **Muse STQ 170-SM Split-K and FP4 prefill** | On by default | `98.8%` of GDDR7 bandwidth on decode and `+35%` STQ prompt prefill (`10.2K` PP16K). |
 
 ---
 
@@ -41,9 +47,9 @@ Every one of these is either **ON by default** in [`xdanny/basalt`](https://gith
 Pick one of two paths on Windows 11 + RTX 5090 (Ryzen 7 9850X3D · 96 GB DDR5-6400 · NVIDIA `621.47`):
 
 - **Fastest (~10 min, no compiling):** Use prebuilt upstream [`jesdga95/basalt`](https://github.com/jesdga95/basalt/releases) `v0.12.0+` binaries + our Windows tweaks & config templates.
-- **Full 5090 Fork (~20 min, builds from source):** Clone [`xdanny/basalt`](https://github.com/xdanny/basalt) (`live-5090`, based on `v0.12.0`) for our RTX 5090 kernel stack (PCIe 5.0 SM-UVA, STQ Split-K, HOBBIT cold IQ3, `#5179` lossy routing).
+- **Full 5090 Fork (~20 min, builds from source):** Clone [`xdanny/basalt`](https://github.com/xdanny/basalt) (`live-5090`, based on `v0.12.0`) for batched Mistral 5 CUDA graphs, C4 CPU-only cold misses, the pass-0 think-phase fix, and the RAM-reclaim guard.
 
-### The 5 Commands That Matter
+### Five Setup Steps
 
 ```powershell
 # 1. Windows 11 OS & 2 MB large-page tweaks (Admin PowerShell, then reboot once)
@@ -52,11 +58,14 @@ Pick one of two paths on Windows 11 + RTX 5090 (Ryzen 7 9850X3D · 96 GB DDR5-64
 # 2. (Fork path only) Build live-5090 with portable CUDA 13.2.2 in VS 2022 x64 Native Tools prompt
 .\scripts\rebuild_basalt.ps1 -RepoDir E:\Basalt\basalt -CudaPath E:\Basalt\cuda-13.2
 
-# 3. Build the 0 ms-swap nemochonk-concise LoRA (2.29 MB filtered BF16 from rdsm)
+# 3. Optional: build the concise adapter. Remove its alias from the config if you skip this.
 uv run scripts/prepare_concise_lora.py --out E:\Basalt\adapters\nemochonk-concise-think-lora-filtered
 
-# 4. Validate your copy of configs/basalt_config_multi.template.json and start Basalt
-#    (On live-5090, HOBBIT cold-RAM IQ3_XXS, PCIe 5.0 SM-UVA, and STQ FP4 prefill are ON by default)
+# 4. Copy configs/basalt_config_multi.template.json to E:\Basalt\basalt_config_multi.json.
+#    Validate your copy and start Basalt in the same PowerShell session.
+#    On stock v0.12.0, remove the two #5179 routing keys before checking the config.
+#    Set this in the live-5090 launcher before starting Basalt.
+$env:BASALT_COLD_IQ3 = "0"
 E:\Basalt\bin\basalt.exe config check E:\Basalt\basalt_config_multi.json
 E:\Basalt\bin\basalt.exe serve --config E:\Basalt\basalt_config_multi.json
 
@@ -75,10 +84,10 @@ Then copy [`configs/pi-models.template.json`](configs/pi-models.template.json) t
 | Document | What’s Inside |
 |---|---|
 | **[`docs/SETUP.md`](docs/SETUP.md)** | Complete zero-guesswork setup guide (Path A stock `v0.12.0` vs Path B `live-5090` fork, checkpoints, troubleshooting) |
-| **[`docs/TIMELINE.md`](docs/TIMELINE.md)** | Chronological progress (`Dec 18 → Dec 29+`) & live status board of completed, active, and planned work |
+| **[`docs/TIMELINE.md`](docs/TIMELINE.md)** | Chronological progress (`Dec 18 → Dec 31`) & live status board of completed, active, and planned work |
 | **[`docs/FORK-MAINTENANCE.md`](docs/FORK-MAINTENANCE.md)** | Declarative [`stack.toml`](stack.toml) + [`scripts/sync_stack.py`](scripts/sync_stack.py) workflow keeping `live-5090` clean on `v0.12.0` |
 | **[`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)** | Full synthetic (`basalt-bench`) & real coding receipts (`128-test`, `harder_v2`, `200-test`, SWE-bench Pro, Late-2026 PRs) |
-| **[`docs/RLVR-GRPO-ROADMAP.md`](docs/RLVR-GRPO-ROADMAP.md)** | 3-host RSI loop (AOOSTAR Podman factory + 5090 rollouts + Colab `W2-E` LoRA), Gen 0 pilot receipts & Gen 1 multilingual plan |
+| **[`docs/RLVR-GRPO-ROADMAP.md`](docs/RLVR-GRPO-ROADMAP.md)** | 3-host RSI loop (AOOSTAR Podman factory + 5090 rollouts + Colab `W2-E` LoRA), Gen 0 pilot, Kestrel Harvester, and Gen 1 multilingual plan |
 | **[`docs/DEAD-ENDS.md`](docs/DEAD-ENDS.md)** | Every experiment and PR we tested and rejected, plus 32 GB Windows WDDM hardware limits |
 | **[`data/benchmarks.json`](data/benchmarks.json)** | Raw machine-readable JSON benchmark receipts (`uv run --with matplotlib scripts/generate_charts.py`) |
 
