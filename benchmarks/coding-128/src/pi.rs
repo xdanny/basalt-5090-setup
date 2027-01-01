@@ -429,7 +429,7 @@ async fn cleanup_worker_descendants(unit_name: Option<&str>, child_pid: Option<u
     #[cfg(unix)]
     if let Some(pid) = child_pid {
         let _ = Command::new("kill")
-            .args(["-KILL", &format!("-{pid}")])
+            .args(["-s", "KILL", "--", &format!("-{pid}")])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status()
@@ -499,6 +499,7 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn non_systemd_cleanup_kills_descendant_process_group() {
+        let t0 = Instant::now();
         let mut cmd = Command::new("sh");
         cmd.args(["-c", "sleep 30 & echo $!; wait"])
             .process_group(0)
@@ -531,5 +532,10 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
         assert!(!still_alive, "grandchild process {grandchild_pid} survived process-group cleanup");
+        assert!(
+            t0.elapsed() < Duration::from_secs(5),
+            "cleanup took {:?}; expected immediate SIGKILL of sleep 30",
+            t0.elapsed()
+        );
     }
 }
