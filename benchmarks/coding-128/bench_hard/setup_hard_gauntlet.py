@@ -1413,7 +1413,7 @@ def test_sudoku_4x4_encoded_sat():
 """
 
 
-def build_all(models=None):
+def build_all(models=None, only_tasks=None):
     targets = models or MODELS
     ws_root = ROOT / "workspaces"
     hidden_root = ROOT / "hidden_tests"
@@ -1431,16 +1431,25 @@ def build_all(models=None):
 
     for model in targets:
         mdir = ws_root / model
-        if mdir.exists():
-            shutil.rmtree(mdir)
-        for name, readme, fname, stub, btest, _ in specs:
+        if only_tasks is None:
+            if mdir.exists():
+                shutil.rmtree(mdir)
+            selected_specs = specs
+        else:
+            selected_specs = [s for s in specs if s[0] in only_tasks]
+        for name, readme, fname, stub, btest, _ in selected_specs:
             td = mdir / name
+            if td.exists():
+                shutil.rmtree(td)
             (td / "tests").mkdir(parents=True, exist_ok=True)
             (td / "README.md").write_text(readme)
             (td / fname).write_text(stub)
             (td / "tests" / "test_basic.py").write_text(btest)
 
-    print(f"Created 4-task Hard Gauntlet (48 hidden tests) for {targets}")
+    if only_tasks is None:
+        print(f"Created 4-task Hard Gauntlet (48 hidden tests) for {targets}")
+    else:
+        print(f"Reset {len(only_tasks)} Hard Gauntlet workspace(s) for {targets}")
 
 
 if __name__ == "__main__":

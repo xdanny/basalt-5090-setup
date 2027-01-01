@@ -435,7 +435,16 @@ async fn cleanup_worker_descendants(unit_name: Option<&str>, child_pid: Option<u
             .status()
             .await;
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    if let Some(pid) = child_pid {
+        let _ = Command::new("taskkill")
+            .args(["/F", "/T", "/PID", &pid.to_string()])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .await;
+    }
+    #[cfg(not(any(unix, windows)))]
     let _ = child_pid;
 }
 

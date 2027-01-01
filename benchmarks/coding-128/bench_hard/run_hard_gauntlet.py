@@ -12,6 +12,30 @@ import time
 from pathlib import Path
 
 
+def _kill_process_tree(proc: subprocess.Popen[str], *, graceful: bool = False) -> None:
+    if os.name == "nt":
+        if proc.poll() is None:
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+            try:
+                proc.kill()
+            except OSError:
+                pass
+        return
+    sigs = (signal.SIGTERM, signal.SIGKILL) if graceful else (signal.SIGKILL,)
+    for sig in sigs:
+        try:
+            os.killpg(proc.pid, sig)
+        except ProcessLookupError:
+            break
+        if graceful and sig == signal.SIGTERM:
+            time.sleep(1.0)
+
+
 def run_with_pgroup(
     cmd: list[str],
     *,
@@ -19,33 +43,27 @@ def run_with_pgroup(
     timeout: int,
     env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    proc = subprocess.Popen(
-        cmd,
-        cwd=cwd,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        start_new_session=True,
-    )
+    popen_kwargs: dict = {
+        "cwd": cwd,
+        "env": env,
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+    }
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        popen_kwargs["start_new_session"] = True
+    proc = subprocess.Popen(cmd, **popen_kwargs)
     try:
         stdout, stderr = proc.communicate(timeout=timeout)
         return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
     except subprocess.TimeoutExpired:
-        for sig in (signal.SIGTERM, signal.SIGKILL):
-            try:
-                os.killpg(proc.pid, sig)
-            except ProcessLookupError:
-                break
-            if sig == signal.SIGTERM:
-                time.sleep(1.0)
+        _kill_process_tree(proc, graceful=True)
         stdout, stderr = proc.communicate()
         raise subprocess.TimeoutExpired(cmd, timeout, output=stdout, stderr=stderr)
     finally:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+        _kill_process_tree(proc, graceful=False)
 
 ROOT = Path(__file__).parent
 

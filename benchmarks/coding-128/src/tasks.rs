@@ -4,7 +4,7 @@ use crate::pi::systemd_scope_available;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tokio::process::Command;
@@ -214,13 +214,14 @@ pub fn compute_rlvr_reward(
 }
 
 /// Load task prompts from the existing benchmark catalog (extended, hard, and harder_v2) and set up isolated workspaces.
+/// When `done_names` is non-empty (resuming an interrupted run), only unfinished task workspaces are reset.
 pub async fn prepare_tasks(
     root: &Path,
     ws_tag: &str,
     suite_mode: &str,
     selected: Option<&[String]>,
     baseline_elapsed: &HashMap<String, f64>,
-    create_workspaces: bool,
+    done_names: &HashSet<String>,
 ) -> Result<Vec<TaskSpec>> {
     let py = r#"
 import contextlib, json, sys
@@ -228,14 +229,14 @@ from pathlib import Path
 root = Path(sys.argv[1])
 ws_tag = sys.argv[2]
 suite_mode = sys.argv[3]
-create_ws = sys.argv[4] == "1"
+done_names = set(json.loads(sys.argv[4]))
 out = []
 with contextlib.redirect_stdout(sys.stderr):
     if suite_mode == "harder_v2":
         sys.path.insert(0, str(root / "bench_harder_v2"))
         import setup_harder_v2 as v2_setup
         import run_harder_v2 as v2
-        if create_ws:
+        if not done_names:
             v2_setup.setup_all([ws_tag])
         for name, prompt in v2.TASKS:
             out.append({"suite": "harder_v2", "name": name, "prompt": prompt, "cwd": str(root / "bench_harder_v2" / "workspaces" / ws_tag / name), "timeout_s": 720})
@@ -243,7 +244,7 @@ with contextlib.redirect_stdout(sys.stderr):
         sys.path.insert(0, str(root / "bench_brutal"))
         import setup_brutal_gauntlet as br_setup
         import run_brutal_gauntlet as br
-        if create_ws:
+        if not done_names:
             br_setup.setup_all([ws_tag])
         for name, prompt in br.TASKS:
             out.append({"suite": "brutal", "name": name, "prompt": prompt, "cwd": str(root / "bench_brutal" / "workspaces" / ws_tag / name), "timeout_s": 900})
@@ -254,22 +255,32 @@ with contextlib.redirect_stdout(sys.stderr):
         import run_extended_bench as ext
         import setup_hard_gauntlet as hard_setup
         import run_hard_gauntlet as hard
-        if create_ws:
+        ext_names = {name for name, _ in ext.TASK_PROMPTS}
+        hard_names = {name for name, _ in hard.TASKS}
+        if not done_names:
             ext_setup.setup_all([ws_tag])
             hard_setup.build_all([ws_tag])
+        else:
+            unfinished_ext = ext_names - done_names
+            unfinished_hard = hard_names - done_names
+            if unfinished_ext:
+                ext_setup.setup_all([ws_tag], only_tasks=unfinished_ext)
+            if unfinished_hard:
+                hard_setup.build_all([ws_tag], only_tasks=unfinished_hard)
         for name, prompt in ext.TASK_PROMPTS:
             out.append({"suite": "extended", "name": name, "prompt": prompt, "cwd": str(root / "bench_extended" / "workspaces" / ws_tag / name), "timeout_s": 600})
         for name, prompt in hard.TASKS:
             out.append({"suite": "hard", "name": name, "prompt": prompt, "cwd": str(root / "bench_hard" / "workspaces" / ws_tag / name), "timeout_s": 720})
 print(json.dumps(out))
 "#;
+    let done_json = serde_json::to_string(done_names)?;
     let out = Command::new("python3")
         .arg("-c")
         .arg(py)
         .arg(root)
         .arg(ws_tag)
         .arg(suite_mode)
-        .arg(if create_workspaces { "1" } else { "0" })
+        .arg(done_json)
         .output()
         .await
         .context("failed to run workspace setup bridge")?;

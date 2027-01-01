@@ -357,13 +357,14 @@ async fn main() -> Result<()> {
             } else {
                 format!("{}_{}", mcfg.key, run_id)
             };
+            let empty_done = HashSet::new();
             let batch = prepare_tasks(
                 &cli.root,
                 &ws_tag,
                 &suite_name,
                 selected.as_deref(),
                 &baseline_map,
-                done_names.is_empty() || cli.collect_rlvr,
+                if cli.collect_rlvr { &empty_done } else { &done_names },
             )
             .await?;
             for t in batch {

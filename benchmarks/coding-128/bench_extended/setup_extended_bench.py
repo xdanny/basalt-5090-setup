@@ -35,7 +35,7 @@ HIDDEN = {
 }
 
 
-def setup_all(models: list[str] | None = None) -> None:
+def setup_all(models: list[str] | None = None, only_tasks: set[str] | None = None) -> None:
     targets = models or MODELS
     ws_root = ROOT / "workspaces"
     hidden_root = ROOT / "hidden_tests"
@@ -46,16 +46,26 @@ def setup_all(models: list[str] | None = None) -> None:
 
     for model in targets:
         m_dir = ws_root / model
-        if m_dir.exists():
-            shutil.rmtree(m_dir)
-        for tname, builder in BUILDERS.items():
-            builder(m_dir / tname)
+        if only_tasks is None:
+            if m_dir.exists():
+                shutil.rmtree(m_dir)
+            selected_builders = BUILDERS.items()
+        else:
+            selected_builders = [(k, v) for k, v in BUILDERS.items() if k in only_tasks]
+        for tname, builder in selected_builders:
+            tdir = m_dir / tname
+            if tdir.exists():
+                shutil.rmtree(tdir)
+            builder(tdir)
 
-    t3_kb = sum(p.stat().st_size for p in (ws_root / targets[0] / "task3_ledger_repo").rglob("*.py")) / 1024
-    t8_kb = sum(p.stat().st_size for p in (ws_root / targets[0] / "task8_deep_100k_bug_hunt").rglob("*.py")) / 1024
-    print(f"Created 8-task workspaces for {targets}")
-    print(f"  task3_ledger_repo Python size: {t3_kb:.1f} KiB (~{t3_kb*256:,.0f} tokens)")
-    print(f"  task8_deep_100k_bug_hunt Python size: {t8_kb:.1f} KiB (~{t8_kb*256:,.0f} tokens)")
+    if only_tasks is None:
+        t3_kb = sum(p.stat().st_size for p in (ws_root / targets[0] / "task3_ledger_repo").rglob("*.py")) / 1024
+        t8_kb = sum(p.stat().st_size for p in (ws_root / targets[0] / "task8_deep_100k_bug_hunt").rglob("*.py")) / 1024
+        print(f"Created 8-task workspaces for {targets}")
+        print(f"  task3_ledger_repo Python size: {t3_kb:.1f} KiB (~{t3_kb*256:,.0f} tokens)")
+        print(f"  task8_deep_100k_bug_hunt Python size: {t8_kb:.1f} KiB (~{t8_kb*256:,.0f} tokens)")
+    else:
+        print(f"Reset {len(only_tasks)} extended task workspace(s) for {targets}")
 
 
 if __name__ == "__main__":
