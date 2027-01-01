@@ -331,6 +331,11 @@ pub async fn run_pi_json(
         Command::new("pi")
     };
 
+    if !use_systemd {
+        #[cfg(unix)]
+        cmd.process_group(0);
+    }
+
     let mut child = cmd
         .args([
             "--mode",
@@ -352,6 +357,7 @@ pub async fn run_pi_json(
         .kill_on_drop(true)
         .spawn()
         .with_context(|| format!("failed to spawn `pi` in {}", cwd.display()))?;
+    let child_pid = child.id();
 
     let stdout = child.stdout.take().context("missing pi stdout")?;
     let mut stderr = child.stderr.take().context("missing pi stderr")?;
@@ -376,34 +382,14 @@ pub async fn run_pi_json(
         Ok(Ok(status)) => status.code().unwrap_or(-1),
         Ok(Err(_)) => -1,
         Err(_) => {
-            if let Some(unit) = unit_name.as_deref() {
-                let _ = Command::new("systemctl")
-                    .args(["--user", "kill", "--signal=SIGKILL", unit])
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .status()
-                    .await;
-                let _ = Command::new("systemctl")
-                    .args(["--user", "stop", unit])
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .status()
-                    .await;
-            }
+            cleanup_worker_descendants(unit_name.as_deref(), child_pid).await;
             let _ = child.kill().await;
             -9
         }
     };
 
-    // Ensure no orphaned child processes remain in the worker scope after pi exits.
-    if let Some(unit) = unit_name.as_deref() {
-        let _ = Command::new("systemctl")
-            .args(["--user", "kill", "--signal=SIGKILL", unit])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .await;
-    }
+    // Ensure no orphaned child processes remain in the worker scope or process group after pi exits.
+    cleanup_worker_descendants(unit_name.as_deref(), child_pid).await;
 
     let stderr_full = tokio::time::timeout(Duration::from_secs(5), stderr_task)
         .await
@@ -422,6 +408,35 @@ pub async fn run_pi_json(
         trace_turns,
         tool_events,
     })
+}
+
+async fn cleanup_worker_descendants(unit_name: Option<&str>, child_pid: Option<u32>) {
+    if let Some(unit) = unit_name {
+        let _ = Command::new("systemctl")
+            .args(["--user", "kill", "--signal=SIGKILL", unit])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .await;
+        let _ = Command::new("systemctl")
+            .args(["--user", "stop", unit])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .await;
+        return;
+    }
+    #[cfg(unix)]
+    if let Some(pid) = child_pid {
+        let _ = Command::new("kill")
+            .args(["-KILL", &format!("-{pid}")])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .await;
+    }
+    #[cfg(not(unix))]
+    let _ = child_pid;
 }
 
 fn role_is_assistant(ev: &Value) -> bool {
@@ -479,5 +494,42 @@ mod tests {
         assert_eq!(st.tool_total_s, 1.5);
         assert_eq!(st.llm_tok_s, 400.0);
         assert_eq!(st.tool_breakdown["bash"].count, 1);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn non_systemd_cleanup_kills_descendant_process_group() {
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", "sleep 30 & echo $!; wait"])
+            .process_group(0)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let mut child = cmd.spawn().unwrap();
+        let pgid = child.id().unwrap();
+        let stdout = child.stdout.take().unwrap();
+        let mut lines = BufReader::new(stdout).lines();
+        let grandchild_pid: u32 = lines.next_line().await.unwrap().unwrap().trim().parse().unwrap();
+
+        cleanup_worker_descendants(None, Some(pgid)).await;
+        let _ = child.wait().await;
+
+        // Give the kernel a brief moment to reap the killed grandchild.
+        let mut still_alive = true;
+        for _ in 0..20 {
+            let alive = Command::new("kill")
+                .args(["-0", &grandchild_pid.to_string()])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .await
+                .map(|s| s.success())
+                .unwrap_or(false);
+            if !alive {
+                still_alive = false;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert!(!still_alive, "grandchild process {grandchild_pid} survived process-group cleanup");
     }
 }

@@ -336,11 +336,13 @@ async fn main() -> Result<()> {
 
         let mut prev_results: Vec<TaskRecord> = Vec::new();
         let mut done_names: HashSet<String> = HashSet::new();
+        let mut prev_makespan_s = 0.0_f64;
         if !cli.collect_rlvr
             && out_json.exists()
             && let Ok(text) = fs::read_to_string(&out_json)
             && let Ok(rec) = serde_json::from_str::<RunReceipt>(&text)
         {
+            prev_makespan_s = rec.summary.makespan_s.max(0.0);
             for r in rec.tasks {
                 done_names.insert(r.task.clone());
                 prev_results.push(r);
@@ -465,7 +467,7 @@ async fn main() -> Result<()> {
 
                 let mut guard = shared.lock().await;
                 guard.push(rec);
-                let makespan_s = round2(t_arm.elapsed().as_secs_f64());
+                let makespan_s = round2(prev_makespan_s + t_arm.elapsed().as_secs_f64());
                 let summary = summarize(&guard, makespan_s, setup_s, swap_s);
                 let receipt = RunReceipt {
                     run_id: run_id.clone(),
