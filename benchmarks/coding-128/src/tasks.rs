@@ -75,34 +75,6 @@ pub const MODELS: &[ModelConfig] = &[
         baseline_json: "bench_128_dec27_muse_stq.json",
         skip_warm_swap: false,
     },
-    ModelConfig {
-        key: "kimi_k32_flash",
-        provider: "verda",
-        model_id: "kimi-k3-2-flash",
-        baseline_json: "bench_128_dec27_muse_nvfp4.json",
-        skip_warm_swap: true,
-    },
-    ModelConfig {
-        key: "kimi_k31_pro",
-        provider: "verda",
-        model_id: "kimi-k3-1-pro",
-        baseline_json: "bench_128_dec27_nemo.json",
-        skip_warm_swap: true,
-    },
-    ModelConfig {
-        key: "deepseek_41_flash",
-        provider: "verda",
-        model_id: "deepseek-4-1-flash-1214",
-        baseline_json: "bench_128_dec27_muse_nvfp4.json",
-        skip_warm_swap: true,
-    },
-    ModelConfig {
-        key: "qwen4_max",
-        provider: "verda",
-        model_id: "qwen4-max",
-        baseline_json: "bench_128_dec27_muse_nvfp4.json",
-        skip_warm_swap: true,
-    },
 ];
 
 #[derive(Debug, Clone)]
@@ -146,7 +118,7 @@ pub fn lookup_model(spec: &str) -> Result<ResolvedModel> {
     }
     let names: Vec<_> = MODELS.iter().map(|m| m.key).collect();
     bail!(
-        "unknown model '{spec}'; use a preset ({}) or '<provider>/<model_id>' (e.g. 'verda/deepseek-4-1-flash-1214')",
+        "unknown model '{spec}'; use a preset ({}) or '<provider>/<model_id>' (e.g. 'basalt/nemochonk-nano-95b')",
         names.join(", ")
     );
 }
@@ -467,10 +439,10 @@ mod tests {
 
     #[test]
     fn lookup_supports_presets_and_provider_model_pairs() {
-        let preset = lookup_model("deepseek_41_flash").unwrap();
-        assert_eq!(preset.provider, "verda");
-        assert_eq!(preset.model_id, "deepseek-4-1-flash-1214");
-        assert!(preset.skip_warm_swap);
+        let preset = lookup_model("muse_nvfp4").unwrap();
+        assert_eq!(preset.provider, "basalt");
+        assert_eq!(preset.model_id, "muse-glimmer-1.5-30b");
+        assert!(!preset.skip_warm_swap);
 
         let custom = lookup_model("openai/gpt-6.2-sol").unwrap();
         assert_eq!(custom.provider, "openai");

@@ -53,7 +53,7 @@ struct Cli {
     #[arg(long, default_value = "")]
     tasks: String,
 
-    /// Comma-separated presets (nemo, nemo_full, muse_nvfp4, muse_stq, kimi_k32_flash, kimi_k31_pro, deepseek_41_flash, qwen4_max) or '<provider>/<model_id>' pairs
+    /// Comma-separated presets (nemo, w2e, nemo_full, muse_nvfp4, muse_stq) or '<provider>/<model_id>' pairs
     #[arg(long, default_value = "muse_nvfp4")]
     models: String,
 

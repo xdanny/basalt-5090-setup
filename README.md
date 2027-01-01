@@ -87,7 +87,7 @@ Then copy [`configs/pi-models.template.json`](configs/pi-models.template.json) t
 | **[`docs/TIMELINE.md`](docs/TIMELINE.md)** | Chronological progress (`Dec 18 → Dec 31`) & live status board of completed, active, and planned work |
 | **[`docs/FORK-MAINTENANCE.md`](docs/FORK-MAINTENANCE.md)** | Declarative [`stack.toml`](stack.toml) + [`scripts/sync_stack.py`](scripts/sync_stack.py) workflow keeping `live-5090` clean on `v0.12.0` |
 | **[`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)** | Full synthetic (`basalt-bench`) & real coding receipts (`128-test`, `harder_v2`, `200-test`, SWE-bench Pro, Late-2026 PRs) |
-| **[`benchmarks/coding-128/README.md`](benchmarks/coding-128/README.md)** | Self-contained 12-task / 128-hidden-test coding benchmark (`setup.sh`, Rust 4-slot LPT runner `basalt-eval`, and serial Python runners) so anyone can replicate local Basalt or cloud API runs |
+| **[`benchmarks/coding-128/README.md`](benchmarks/coding-128/README.md)** | Self-contained 12-task / 128-hidden-test coding benchmark (`setup.sh`, Rust 4-slot LPT runner `basalt-eval`, serial Python runners, and `summarize_results.py`) to replicate our Basalt results |
 | **[`docs/RLVR-GRPO-ROADMAP.md`](docs/RLVR-GRPO-ROADMAP.md)** | 3-host RSI loop (AOOSTAR Podman factory + 5090 rollouts + Colab `W2-E` LoRA), Gen 0 pilot, Kestrel Harvester, and Gen 1 multilingual plan |
 | **[`docs/DEAD-ENDS.md`](docs/DEAD-ENDS.md)** | Every experiment and PR we tested and rejected, plus 32 GB Windows WDDM hardware limits |
 | **[`data/benchmarks.json`](data/benchmarks.json)** | Raw machine-readable JSON benchmark receipts (`uv run --with matplotlib scripts/generate_charts.py`) |

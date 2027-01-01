@@ -1,6 +1,6 @@
 # Reproducing the 128-Hidden-Test Coding Benchmark (`basalt-eval` + `pi`)
 
-This directory contains everything needed to replicate our **12-task / 128-hidden-test agentic coding benchmark** against local **Basalt** models on an RTX 5090 or any cloud/local provider configured in [`pi`](https://pi.dev) (such as Verda Inference, OpenAI, Anthropic, or Ollama).
+This directory contains everything needed to replicate our **12-task / 128-hidden-test agentic coding benchmark** against a local **Basalt** server using [`pi`](https://pi.dev).
 
 Every task gives `pi` a fresh, isolated directory containing a `README.md` specification, starter code, and basic smoke tests. After `pi` finishes, an external hidden `pytest` suite grades the workspace out of **128 hidden tests** total.
 
@@ -56,35 +56,43 @@ What `setup.sh` does:
 
 ---
 
-## 4. Configure `pi` for Your Model Endpoint
+## 4. Configure `pi` for Basalt
 
-### Option A: Local RTX 5090 Basalt Server
+Copy [`../../configs/pi-models.template.json`](../../configs/pi-models.template.json) to `~/.pi/agent/models.json`, set `providers.basalt.baseUrl`, and verify:
 
-Copy [`../../configs/pi-models.template.json`](../../configs/pi-models.template.json) to `~/.pi/agent/models.json`, replace `<your-tailnet-host>` (or point `baseUrl` at `http://127.0.0.1:8080/v1`), and verify:
+- **Same machine as Basalt (no Tailscale needed):** set `"baseUrl": "http://127.0.0.1:8080/v1"`
+- **Remote client over Tailscale:** set `"baseUrl": "https://<your-tailnet-host>:8443/v1"`
 
 ```bash
 pi --list-models
 ```
-
-### Option B: Cloud OpenAI-Compatible Endpoint (Example: Verda Inference)
-
-Copy [`../../configs/pi-models.verda.template.json`](../../configs/pi-models.verda.template.json) to `~/.pi/agent/models.json`, export your API key (or use a `!command` secret manager lookup in `~/.pi/agent/auth.json` — never commit real keys), and verify:
-
-```bash
-export VERDA_INFERENCE_API_KEY="your-key-here"
-pi --list-models
-pi -p --no-session --no-tools --provider verda --model deepseek-4-1-flash-1214 --thinking high "Reply with OK"
-```
-
-### Option C: Any Other `pi` Provider
-
-Any provider/model listed by `pi --list-models` works directly with `--models <provider>/<model-id>`.
 
 ---
 
 ## 5. Run the Benchmark
 
 Always put `.venv/bin` first on `PATH` so both `pi`'s `bash` tool (`PYTHONPATH=. python3 -m pytest`) and the hidden grader find `pytest`.
+
+### Same Machine as Basalt (Localhost, No Tailscale)
+
+If `basalt` is running on the same RTX 5090 machine:
+
+- **Linux (same box):** Start `basalt serve` on `http://127.0.0.1:8080` in one terminal, then run `basalt-eval` in another with `--base-url http://127.0.0.1:8080`. Keep `--worker-memory-max 3G` (the default) so 4 concurrent workers stay bounded and never compete with Basalt's host-RAM expert cache.
+- **Windows 11 + WSL2 (recommended on Windows):** Run `basalt.exe serve --config E:\Basalt\basalt_config_multi.json` in PowerShell, then run `./setup.sh` and `basalt-eval` inside WSL2. With WSL2 mirrored networking (or default localhost forwarding), `http://127.0.0.1:8080` reaches the Windows Basalt server directly (if WSL2 NAT blocks `127.0.0.1`, use the Windows host IP from `ip route show | awk '/default/ {print $3}'` and bind Basalt to `0.0.0.0:8080`).
+- **Native Windows PowerShell (without WSL):**
+  ```powershell
+  cd benchmarks\coding-128
+  py -3 -m venv .venv
+  .\.venv\Scripts\python.exe -m pip install pytest
+  .\.venv\Scripts\python.exe bench_extended\setup_extended_bench.py local
+  .\.venv\Scripts\python.exe bench_hard\setup_hard_gauntlet.py local
+
+  # Put .venv\Scripts first on PATH so pi's shell and the grader find pytest
+  $env:PATH = "$PWD\.venv\Scripts;$env:PATH"
+  python bench_extended\run_extended_bench.py --workspace-key local --provider basalt --model nemochonk-nano-95b --thinking high
+  python bench_hard\run_hard_gauntlet.py --workspace-key local --provider basalt --model nemochonk-nano-95b --thinking high
+  ```
+  *(Or build the Rust runner with `cargo build --release` and run `.\target\release\basalt-eval.exe --suite full --base-url http://127.0.0.1:8080 --models nemo_full --jobs 4 --no-restore`.)*
 
 ### Parallel 4-Slot Rust LPT Runner (Recommended)
 
@@ -95,29 +103,19 @@ Always put `.venv/bin` first on `PATH` so both `pi`'s `bash` tool (`PYTHONPATH=.
 ```bash
 PATH="$PWD/.venv/bin:$PATH" ./target/release/basalt-eval \
   --suite canary \
-  --models verda/deepseek-4-1-flash-1214 \
+  --base-url http://127.0.0.1:8080 \
+  --models muse_nvfp4 \
   --thinking high \
-  --jobs 2
+  --jobs 2 \
+  --no-restore
 ```
 
-**Run the full 12-task / 128-hidden-test suite (cloud / non-Basalt provider):**
+**Run the full 12-task / 128-hidden-test suite against a 4-slot Basalt server:**
 
 ```bash
 PATH="$PWD/.venv/bin:$PATH" ./target/release/basalt-eval \
   --suite full \
-  --models verda/deepseek-4-1-flash-1214 \
-  --thinking high \
-  --jobs 4 \
-  --run-id deepseek_41_flash_run1 \
-  --stack "Verda Inference (deepseek-4-1-flash-1214, --thinking high, 4-slot LPT)"
-```
-
-**Run against a local 4-slot RTX 5090 Basalt server:**
-
-```bash
-PATH="$PWD/.venv/bin:$PATH" ./target/release/basalt-eval \
-  --suite full \
-  --base-url https://<your-basalt-host>:8443 \
+  --base-url http://127.0.0.1:8080 \
   --models nemo_full,muse_nvfp4 \
   --thinking high \
   --jobs 4 \
@@ -126,14 +124,16 @@ PATH="$PWD/.venv/bin:$PATH" ./target/release/basalt-eval \
   --stack "Basalt live-5090 (4-slot LPT)"
 ```
 
+*(If running from a separate Mac/Linux client over Tailscale, replace `--base-url http://127.0.0.1:8080` with `--base-url https://<your-tailnet-host>:8443`.)*
+
 Useful flags:
-- `--models`: Accepts built-in presets (`nemo_full`, `nemo`, `muse_nvfp4`, `muse_stq`, `kimi_k32_flash`, `kimi_k31_pro`, `deepseek_41_flash`, `qwen4_max`) **or** any `<provider>/<model-id>` pair (comma-separated for multi-model sweeps).
+- `--models`: Comma-separated Basalt model presets (`nemo_full`, `nemo`, `w2e`, `muse_nvfp4`, `muse_stq`) or any `<provider>/<model-id>` pair.
 - `--suite`: `canary` (2 tasks), `canary3` (3 tasks), or `full` (all 12 tasks / 128 hidden tests).
 - `--tasks`: Run an explicit comma-separated subset (e.g. `--tasks hard3_mvcc_txdb,hard4_sat_cdcl`).
 - `--jobs`: Concurrent `pi` workers (`4` matches a 4-slot Basalt server; use `1` for serial latency).
 - `--thinking`: Thinking level passed to `pi --thinking` (default: `high`).
 - `--worker-memory-max`: Per-worker cgroup v2 memory cap via `systemd-run --user --scope` on Linux (default: `3G`, with `MemorySwapMax=0`, `TasksMax=256`, and `OOMPolicy=continue` so a runaway generated `pytest` loop is killed inside the worker without impacting host RAM; automatically bypassed on macOS or containers without `systemd --user`; pass `none` to disable).
-- `--skip-warm-swap` / `--no-restore`: Warm-swap is automatically skipped for non-`basalt` providers.
+- `--skip-warm-swap` / `--no-restore`: Skip Basalt HTTP warm-swap requests before each arm or restoring `nemochonk-nano-95b` at the end.
 
 ### Serial Pure-Python Runners (No Rust Required)
 
@@ -142,14 +142,14 @@ If you skipped the Rust build (`./setup.sh --no-build`), run the two suites back
 ```bash
 PATH="$PWD/.venv/bin:$PATH" python3 bench_extended/run_extended_bench.py \
   --workspace-key local \
-  --provider verda \
-  --model deepseek-4-1-flash-1214 \
+  --provider basalt \
+  --model nemochonk-nano-95b \
   --thinking high
 
 PATH="$PWD/.venv/bin:$PATH" python3 bench_hard/run_hard_gauntlet.py \
   --workspace-key local \
-  --provider verda \
-  --model deepseek-4-1-flash-1214 \
+  --provider basalt \
+  --model nemochonk-nano-95b \
   --thinking high
 ```
 
@@ -182,8 +182,8 @@ python3 summarize_results.py
 
 # Compare specific runs with per-task breakdown and failed-test tails
 python3 summarize_results.py \
-  bench_runs/bench_deepseek_41_flash_run1_verda_deepseek-4-1-flash-1214.json \
   bench_runs/bench_basalt_5090_run1_nemo_full.json \
+  bench_runs/bench_basalt_5090_run1_muse_nvfp4.json \
   --tasks --failures
 ```
 
@@ -200,16 +200,14 @@ python3 summarize_results.py \
 | `summary.prefix_cache_hit_pct` | `cache_read_tokens / (input_tokens + cache_read_tokens)` across all turns |
 | `tasks[].grade_tail` / `tasks[].stderr_tail` | Exact `pytest` failure output and any CLI/stderr errors per task |
 
-### Reference 4-Slot LPT Results (`--thinking high`, 128 Hidden Tests)
+### Reference 4-Slot LPT Results on RTX 5090 Basalt (`--thinking high`, 128 Hidden Tests)
 
 | Model & Stack | Score | Wall Time | Effective tok/s | Per-Slot tok/s | Output Tokens | Turns / Tools | Prefix Cache Hit |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **DeepSeek V4.1 Flash 1214** — Verda Inference | `127/128` (`99.2%`) | **`3.2 min`** (`191.9 s`) | **`1,089.0`** | **`377.4`** | `208,984` | **`91 / 132`** | `87.21%` |
-| **Muse NVFP4 (`int8` KV)** — RTX 5090 Basalt | `127/128` (`99.2%`) | `4.6 min` | `642.6` | `~211` | `177,030` | `135` turns | `97.36%` |
-| **Muse STQ-3.50 (`int8` KV)** — RTX 5090 Basalt | `126/128` (`98.4%`) | `5.7 min` | `589.6` | — | `202,542` | `138` turns | `97.07%` |
-| **Qwen 4 Max** — Verda Inference | `127/128` (`99.2%`) | `8.3 min` (`500.5 s`) | `300.8` | `86.4` | **`150,551`** | `119 / 151` | `44.97%` |
-| **Kimi K3.2 Flash** — Verda Inference | `127/128` (`99.2%`) | `12.1 min` (`723.6 s`) | `301.8` | `92.0` | `218,409` | `140 / 197` | `39.14%` |
-| **NemoChonk 95B `#5179`** — RTX 5090 Basalt | **`128/128`** (`100%`) | `14.0 min` (`843.1 s`) | `686.7` | `198.5` | `578,943` | `371 / 429` | **`99.11%`** |
-| **NemoChonk 95B lossless** — RTX 5090 Basalt | **`128/128`** (`100%`) | `15.1 min` (`906.0 s`) | `591.0` | `172.0` | — | — | — |
+| **Muse NVFP4 (`int8` KV)** — Wave 5 | `127/128` (`99.2%`) | **`4.6 min`** | `642.6` | `~211` | `177,030` | `135` turns | `97.36%` |
+| **Muse STQ-3.50 (`int8` KV)** — Wave 5 | `126/128` (`98.4%`) | `5.7 min` | `589.6` | — | `202,542` | `138` turns | `97.07%` |
+| **NemoChonk-Concise** — Wave 4 `#5179` | `127/128` (`99.2%`) | `12.3 min` | `527.0` | — | `389,384` | `373` turns | `98.84%` |
+| **NemoChonk 95B `#5179`** — C13 + PR #6 | **`128/128`** (`100%`) | `14.0 min` (`843.1 s`) | **`686.7`** | `198.5` | `578,943` | `371 / 429` | **`99.11%`** |
+| **NemoChonk 95B lossless** — C13 + PR #6 | **`128/128`** (`100%`) | `15.1 min` (`906.0 s`) | `591.0` | `172.0` | — | — | — |
 
 See [`../../docs/BENCHMARKS.md`](../../docs/BENCHMARKS.md) for the full local progression and caveats.

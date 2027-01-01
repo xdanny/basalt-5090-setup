@@ -140,28 +140,35 @@ cat <<EOF
 
 Setup complete! Next steps:
 
-1. Configure your provider/model in ~/.pi/agent/models.json (see ../../configs/pi-models.template.json
-   for local Basalt or ../../configs/pi-models.verda.template.json for Verda Inference) and check:
+1. Configure your Basalt models in ~/.pi/agent/models.json (see ../../configs/pi-models.template.json)
+   and verify:
      pi --list-models
 
-2. Run the 128-test benchmark (remember to put .venv/bin first on PATH):
+2. Run the 128-test benchmark against your Basalt server (with .venv/bin first on PATH):
    # Parallel 4-slot Rust LPT runner (recommended):
    PATH="\$PWD/.venv/bin:\$PATH" ./target/release/basalt-eval \\
      --suite full \\
-     --models <provider>/<model-id> \\
+     --base-url http://127.0.0.1:8080 \\
+     --models nemo_full,muse_nvfp4 \\
      --thinking high \\
-     --jobs 4
+     --jobs 4 \\
+     --no-restore
 
    # Quick 2-task canary (~2-5 min):
    PATH="\$PWD/.venv/bin:\$PATH" ./target/release/basalt-eval \\
      --suite canary \\
-     --models <provider>/<model-id> \\
+     --base-url http://127.0.0.1:8080 \\
+     --models muse_nvfp4 \\
      --thinking high \\
-     --jobs 2
+     --jobs 2 \\
+     --no-restore
 
    # Or serial pure-Python runners (no Rust required):
    PATH="\$PWD/.venv/bin:\$PATH" python3 bench_extended/run_extended_bench.py \\
-     --workspace-key ${WORKSPACE_KEY} --provider <provider> --model <model-id> --thinking high
+     --workspace-key ${WORKSPACE_KEY} --provider basalt --model nemochonk-nano-95b --thinking high
    PATH="\$PWD/.venv/bin:\$PATH" python3 bench_hard/run_hard_gauntlet.py \\
-     --workspace-key ${WORKSPACE_KEY} --provider <provider> --model <model-id> --thinking high
+     --workspace-key ${WORKSPACE_KEY} --provider basalt --model nemochonk-nano-95b --thinking high
+
+3. Summarize results into a Markdown table:
+   python3 summarize_results.py --tasks --failures
 EOF

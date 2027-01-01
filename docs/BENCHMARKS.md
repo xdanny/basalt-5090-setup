@@ -10,7 +10,7 @@ uv run --with matplotlib scripts/generate_charts.py
 
 ## 1. End-to-End 128-Hidden-Test Coding Progression (`pi --thinking high` over Tailscale)
 
-Replicate this suite on your own local Basalt server or any `pi`-supported API provider using [`benchmarks/coding-128/README.md`](../benchmarks/coding-128/README.md).
+Replicate this suite against your own Basalt server using [`benchmarks/coding-128/README.md`](../benchmarks/coding-128/README.md).
 
 ![SAM + 96 KiB JSON shadow, Dec 22 per-task speeds, and the 128-test coding progression through Dec 30](../assets/sam-and-128-coding-bench.png)
 
