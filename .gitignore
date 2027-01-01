@@ -4,3 +4,14 @@ __pycache__/
 .DS_Store
 *.log
 *.local.json
+.pytest_cache/
+benchmarks/coding-128/.venv/
+benchmarks/coding-128/target/
+benchmarks/coding-128/bench_runs/
+benchmarks/coding-128/rlvr_traces/
+benchmarks/coding-128/bench_extended/workspaces/
+benchmarks/coding-128/bench_extended/hidden_tests/
+benchmarks/coding-128/bench_extended/results_*.json
+benchmarks/coding-128/bench_hard/workspaces/
+benchmarks/coding-128/bench_hard/hidden_tests/
+benchmarks/coding-128/bench_hard/results_*.json
