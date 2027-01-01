@@ -26,8 +26,6 @@ enum SuiteArg {
     Canary,
     Canary3,
     Full,
-    HarderV2,
-    Brutal,
 }
 
 impl SuiteArg {
@@ -36,8 +34,6 @@ impl SuiteArg {
             SuiteArg::Canary => "canary",
             SuiteArg::Canary3 => "canary3",
             SuiteArg::Full => "full",
-            SuiteArg::HarderV2 => "harder_v2",
-            SuiteArg::Brutal => "brutal",
         }
     }
 }
@@ -45,7 +41,7 @@ impl SuiteArg {
 #[derive(Debug, Parser)]
 #[command(name = "basalt-eval", about = "Shift-left parallel LPT coding benchmark runner in Rust")]
 struct Cli {
-    /// Suite preset: canary (2 tasks, ~2m), canary3 (3 tasks), full (12 tasks / 128 tests), brutal (6 tasks / 72 tests), harder-v2
+    /// Suite preset: canary (2 tasks, ~2m), canary3 (3 tasks), full (12 tasks / 128 tests)
     #[arg(long, value_enum, default_value_t = SuiteArg::Canary)]
     suite: SuiteArg,
 

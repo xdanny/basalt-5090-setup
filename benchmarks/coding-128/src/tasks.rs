@@ -213,12 +213,12 @@ pub fn compute_rlvr_reward(
     ((0.9 * p + 0.1 * eff) * 10_000.0).round() / 10_000.0
 }
 
-/// Load task prompts from the existing benchmark catalog (extended, hard, and harder_v2) and set up isolated workspaces.
+/// Load task prompts from the 128-test benchmark catalog (extended + hard) and set up isolated workspaces.
 /// When `done_names` is non-empty (resuming an interrupted run), only unfinished task workspaces are reset.
 pub async fn prepare_tasks(
     root: &Path,
     ws_tag: &str,
-    suite_mode: &str,
+    _suite_mode: &str,
     selected: Option<&[String]>,
     baseline_elapsed: &HashMap<String, f64>,
     done_names: &HashSet<String>,
@@ -228,49 +228,31 @@ import contextlib, json, sys
 from pathlib import Path
 root = Path(sys.argv[1])
 ws_tag = sys.argv[2]
-suite_mode = sys.argv[3]
-done_names = set(json.loads(sys.argv[4]))
+done_names = set(json.loads(sys.argv[3]))
 out = []
 with contextlib.redirect_stdout(sys.stderr):
-    if suite_mode == "harder_v2":
-        sys.path.insert(0, str(root / "bench_harder_v2"))
-        import setup_harder_v2 as v2_setup
-        import run_harder_v2 as v2
-        if not done_names:
-            v2_setup.setup_all([ws_tag])
-        for name, prompt in v2.TASKS:
-            out.append({"suite": "harder_v2", "name": name, "prompt": prompt, "cwd": str(root / "bench_harder_v2" / "workspaces" / ws_tag / name), "timeout_s": 720})
-    elif suite_mode == "brutal":
-        sys.path.insert(0, str(root / "bench_brutal"))
-        import setup_brutal_gauntlet as br_setup
-        import run_brutal_gauntlet as br
-        if not done_names:
-            br_setup.setup_all([ws_tag])
-        for name, prompt in br.TASKS:
-            out.append({"suite": "brutal", "name": name, "prompt": prompt, "cwd": str(root / "bench_brutal" / "workspaces" / ws_tag / name), "timeout_s": 900})
+    sys.path.insert(0, str(root / "bench_extended"))
+    sys.path.insert(0, str(root / "bench_hard"))
+    import setup_extended_bench as ext_setup
+    import run_extended_bench as ext
+    import setup_hard_gauntlet as hard_setup
+    import run_hard_gauntlet as hard
+    ext_names = {name for name, _ in ext.TASK_PROMPTS}
+    hard_names = {name for name, _ in hard.TASKS}
+    if not done_names:
+        ext_setup.setup_all([ws_tag])
+        hard_setup.build_all([ws_tag])
     else:
-        sys.path.insert(0, str(root / "bench_extended"))
-        sys.path.insert(0, str(root / "bench_hard"))
-        import setup_extended_bench as ext_setup
-        import run_extended_bench as ext
-        import setup_hard_gauntlet as hard_setup
-        import run_hard_gauntlet as hard
-        ext_names = {name for name, _ in ext.TASK_PROMPTS}
-        hard_names = {name for name, _ in hard.TASKS}
-        if not done_names:
-            ext_setup.setup_all([ws_tag])
-            hard_setup.build_all([ws_tag])
-        else:
-            unfinished_ext = ext_names - done_names
-            unfinished_hard = hard_names - done_names
-            if unfinished_ext:
-                ext_setup.setup_all([ws_tag], only_tasks=unfinished_ext)
-            if unfinished_hard:
-                hard_setup.build_all([ws_tag], only_tasks=unfinished_hard)
-        for name, prompt in ext.TASK_PROMPTS:
-            out.append({"suite": "extended", "name": name, "prompt": prompt, "cwd": str(root / "bench_extended" / "workspaces" / ws_tag / name), "timeout_s": 600})
-        for name, prompt in hard.TASKS:
-            out.append({"suite": "hard", "name": name, "prompt": prompt, "cwd": str(root / "bench_hard" / "workspaces" / ws_tag / name), "timeout_s": 720})
+        unfinished_ext = ext_names - done_names
+        unfinished_hard = hard_names - done_names
+        if unfinished_ext:
+            ext_setup.setup_all([ws_tag], only_tasks=unfinished_ext)
+        if unfinished_hard:
+            hard_setup.build_all([ws_tag], only_tasks=unfinished_hard)
+    for name, prompt in ext.TASK_PROMPTS:
+        out.append({"suite": "extended", "name": name, "prompt": prompt, "cwd": str(root / "bench_extended" / "workspaces" / ws_tag / name), "timeout_s": 600})
+    for name, prompt in hard.TASKS:
+        out.append({"suite": "hard", "name": name, "prompt": prompt, "cwd": str(root / "bench_hard" / "workspaces" / ws_tag / name), "timeout_s": 720})
 print(json.dumps(out))
 "#;
     let done_json = serde_json::to_string(done_names)?;
@@ -279,7 +261,6 @@ print(json.dumps(out))
         .arg(py)
         .arg(root)
         .arg(ws_tag)
-        .arg(suite_mode)
         .arg(done_json)
         .output()
         .await
@@ -335,15 +316,7 @@ pub async fn grade_task(root: &Path, suite: &str, task_name: &str, cwd: &Path) -
 import json, sys
 from pathlib import Path
 root, suite, tname, cwd = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4])
-if suite == "harder_v2":
-    sys.path.insert(0, str(root / "bench_harder_v2"))
-    import run_harder_v2 as v2
-    g = v2.grade_task(cwd, tname)
-elif suite == "brutal":
-    sys.path.insert(0, str(root / "bench_brutal"))
-    import run_brutal_gauntlet as br
-    g = br.grade_task(cwd, tname)
-elif suite == "extended":
+if suite == "extended":
     sys.path.insert(0, str(root / "bench_extended"))
     import run_extended_bench as ext
     g = ext.grade_task(cwd, tname)
