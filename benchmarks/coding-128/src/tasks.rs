@@ -213,6 +213,26 @@ pub fn compute_rlvr_reward(
     ((0.9 * p + 0.1 * eff) * 10_000.0).round() / 10_000.0
 }
 
+/// Prefer the local `.venv` Python interpreter (Unix or Windows) so setup and hidden pytest
+/// grading work reliably even when `python3` is absent on Windows or lacks `pytest`.
+pub fn resolve_python(root: &Path) -> PathBuf {
+    let candidates = [
+        root.join(".venv").join("bin").join("python3"),
+        root.join(".venv").join("bin").join("python"),
+        root.join(".venv").join("Scripts").join("python.exe"),
+    ];
+    for c in candidates {
+        if c.is_file() {
+            return c;
+        }
+    }
+    if cfg!(windows) {
+        PathBuf::from("python")
+    } else {
+        PathBuf::from("python3")
+    }
+}
+
 /// Load task prompts from the 128-test benchmark catalog (extended + hard) and set up isolated workspaces.
 /// When `done_names` is non-empty (resuming an interrupted run), only unfinished task workspaces are reset.
 pub async fn prepare_tasks(
@@ -256,7 +276,8 @@ with contextlib.redirect_stdout(sys.stderr):
 print(json.dumps(out))
 "#;
     let done_json = serde_json::to_string(done_names)?;
-    let out = Command::new("python3")
+    let python = resolve_python(root);
+    let out = Command::new(&python)
         .arg("-c")
         .arg(py)
         .arg(root)
@@ -264,7 +285,7 @@ print(json.dumps(out))
         .arg(done_json)
         .output()
         .await
-        .context("failed to run workspace setup bridge")?;
+        .with_context(|| format!("failed to run workspace setup bridge with {}", python.display()))?;
     if !out.status.success() {
         bail!(
             "workspace setup failed: {}",
@@ -332,6 +353,7 @@ print(json.dumps({
     "output_tail": str(g.get("output_tail", ""))[-800:],
 }))
 "#;
+    let python = resolve_python(root);
     let mut cmd = if systemd_scope_available() {
         let mut c = Command::new("systemd-run");
         c.args([
@@ -347,13 +369,11 @@ print(json.dumps({
             "-p",
             "TasksMax=128",
             "--",
-            "python3",
-            "-c",
-            py,
         ]);
+        c.arg(&python).arg("-c").arg(py);
         c
     } else {
-        let mut c = Command::new("python3");
+        let mut c = Command::new(&python);
         c.arg("-c").arg(py);
         c
     };

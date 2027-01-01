@@ -148,7 +148,7 @@ def grade_task(ws_dir: Path, task_name: str) -> dict:
     env["PYTHONPATH"] = str(ws_dir)
     try:
         proc = run_with_pgroup(
-            ["python3", "-m", "pytest", "-v", "--tb=short", str(hidden_test)],
+            [sys.executable, "-m", "pytest", "-v", "--tb=short", str(hidden_test)],
             cwd=str(ws_dir),
             env=env,
             timeout=90,
